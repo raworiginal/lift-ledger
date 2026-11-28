@@ -36,6 +36,18 @@ A Nuxt 4 Web app for tracking weight lifting sessions. Users can record weight l
 
    Visit `http://localhost:3000`, sign in at `/login`, and visit `/admin`.
 
+## Install on a phone
+
+Lift Ledger can be installed as a Progressive Web App (PWA) from its HTTPS
+website. On Android, open the site in Chrome and choose **Install app** (or
+**Add to Home screen**). On iPhone, open it in Safari, tap **Share**, then
+**Add to Home Screen**.
+
+The PWA precaches its built assets for quicker loading. Workout and
+authentication API responses are not cached, so logging workouts still
+requires an internet connection. New versions are offered in-app and only
+reload when you choose **Update**.
+
 ## Configuration
 
 The app uses PostgreSQL through NuxtHub. Set `DATABASE_URL` and `NUXT_APP_SECRET` in the environment. Set `NUXT_PUBLIC_SITE_URL` to the canonical production URL. Social sign-in is optional in the default email/password mode; set both variables for a provider to enable it:
