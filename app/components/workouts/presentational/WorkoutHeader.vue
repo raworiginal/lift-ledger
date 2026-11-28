@@ -80,7 +80,7 @@ function saveDetails() {
 </script>
 
 <template>
-  <UCard>
+  <UCard class="ledger-record-card border shadow-none">
     <div class="space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
@@ -90,7 +90,11 @@ function saveDetails() {
           >
             {{ status === "draft" ? "Draft" : "Completed" }}
           </UBadge>
-          <h1 class="text-2xl font-semibold text-highlighted">{{ focus }}</h1>
+          <h1
+            class="ledger-heading ledger-ruled-heading text-3xl font-semibold text-highlighted"
+          >
+            {{ focus }}
+          </h1>
           <p class="text-sm text-muted">
             {{ formatWorkoutDate(workoutDate) }} · {{ unit }}
           </p>

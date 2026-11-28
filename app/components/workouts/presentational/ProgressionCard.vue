@@ -23,11 +23,13 @@ const readyCount = computed(
 </script>
 
 <template>
-  <UCard>
+  <UCard class="border border-default shadow-none">
     <div class="space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="space-y-1">
-          <h2 class="font-semibold text-highlighted">Progression</h2>
+          <h2 class="ledger-heading text-xl font-semibold text-highlighted">
+            Progression
+          </h2>
           <p v-if="preferences" class="text-sm text-muted">
             Range {{ preferences.repMin }}–{{ preferences.repMax }} · +{{
               formatWeightOneDecimal(preferences.weightStep)

@@ -53,7 +53,8 @@ function formatCompactSetWeight(weight: string) {
 <template>
   <UCard
     :id="`exercise-${exerciseId}`"
-    :class="focused && editable ? 'ring-2 ring-primary' : undefined"
+    class="ledger-exercise border shadow-none"
+    :class="focused && editable ? 'ring-1 ring-primary/60' : undefined"
     :role="focused ? undefined : 'button'"
     :tabindex="focused ? undefined : 0"
     @click="focusCard"
@@ -66,7 +67,9 @@ function formatCompactSetWeight(weight: string) {
           v-if="!focused"
           class="exercise-summary flex min-w-0 flex-1 flex-col items-start gap-y-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
         >
-          <h2 class="font-semibold text-highlighted">{{ name }}</h2>
+          <h2 class="ledger-heading text-lg font-semibold text-highlighted">
+            {{ name }}
+          </h2>
           <template v-if="sets.length">
             <div
               class="exercise-summary-sets flex flex-wrap items-center gap-x-2 gap-y-1"
@@ -84,7 +87,9 @@ function formatCompactSetWeight(weight: string) {
           <span v-else class="text-sm text-muted">No sets yet.</span>
         </div>
         <div v-else class="min-w-0 space-y-1">
-          <h2 class="font-semibold text-highlighted">{{ name }}</h2>
+          <h2 class="ledger-heading text-xl font-semibold text-highlighted">
+            {{ name }}
+          </h2>
           <p v-if="lastTime" class="text-sm text-muted">
             Last: {{ formatWorkoutDate(lastTime.workoutDate) }} ·
             {{ lastTime.sets.length }}
@@ -104,22 +109,31 @@ function formatCompactSetWeight(weight: string) {
         </UButton>
       </div>
 
-      <ol v-if="sets.length" v-show="focused" class="space-y-2">
-        <SetRow
-          v-for="set in sets"
-          :key="set.id"
-          :set="set"
-          :unit="unit"
-          :assisted="assisted"
-          :editable="editable && focused"
-          :editing="editingSetId === set.id"
-          :disabled="disabled"
-          @edit="emit('editSet', set.id)"
-          @cancel="emit('cancelEdit')"
-          @save="(values) => emit('saveSet', set.id, values)"
-          @delete="emit('deleteSet', set.id)"
-        />
-      </ol>
+      <div v-if="sets.length" v-show="focused" class="ledger-table-frame">
+        <div class="ledger-record-grid ledger-column-heading">
+          <span class="ledger-record-col-set py-2">Set</span>
+          <span class="ledger-record-col-weight py-2">Weight</span>
+          <span class="ledger-record-col-reps py-2">Reps</span>
+          <span class="ledger-record-spacer" aria-hidden="true" />
+          <span class="ledger-record-actions-header" aria-hidden="true" />
+        </div>
+        <ol class="ledger-set-list" aria-label="Logged sets">
+          <SetRow
+            v-for="set in sets"
+            :key="set.id"
+            :set="set"
+            :unit="unit"
+            :assisted="assisted"
+            :editable="editable && focused"
+            :editing="editingSetId === set.id"
+            :disabled="disabled"
+            @edit="emit('editSet', set.id)"
+            @cancel="emit('cancelEdit')"
+            @save="(values) => emit('saveSet', set.id, values)"
+            @delete="emit('deleteSet', set.id)"
+          />
+        </ol>
+      </div>
       <p v-if="focused && !sets.length" class="text-sm text-muted">
         No sets yet.
       </p>

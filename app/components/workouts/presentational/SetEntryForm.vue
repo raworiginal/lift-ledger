@@ -82,7 +82,10 @@ function submit() {
 </script>
 
 <template>
-  <form class="space-y-3 rounded-md bg-elevated p-3" @submit.prevent="submit">
+  <form
+    class="space-y-4 rounded-sm border border-default bg-muted/40 p-3 sm:p-4"
+    @submit.prevent="submit"
+  >
     <div class="flex flex-wrap items-start gap-3">
       <UFormField
         :label="assisted ? `Assistance (${unit})` : `Weight (${unit})`"
@@ -95,6 +98,7 @@ function submit() {
           inputmode="decimal"
           autocomplete="off"
           placeholder="0"
+          size="lg"
           class="w-full"
           @update:model-value="markEdited"
         />
@@ -106,6 +110,7 @@ function submit() {
           inputmode="numeric"
           autocomplete="off"
           placeholder="0"
+          size="lg"
           class="w-full"
           @update:model-value="markEdited"
         />
@@ -115,6 +120,7 @@ function submit() {
     <div class="flex flex-wrap items-center gap-3">
       <UButton
         type="submit"
+        size="lg"
         :loading="saving"
         :disabled="disabled || saving"
         icon="i-lucide-plus"
