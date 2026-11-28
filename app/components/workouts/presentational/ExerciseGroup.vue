@@ -10,7 +10,7 @@ import LastTimeSummary from "./LastTimeSummary.vue";
 import SetEntryForm from "./SetEntryForm.vue";
 import SetRow from "./SetRow.vue";
 
-defineProps<{
+const props = defineProps<{
   exerciseId: string;
   name: string;
   assisted?: boolean;
@@ -19,7 +19,7 @@ defineProps<{
   lastTime: LastTime | null;
   editable: boolean;
   disabled?: boolean;
-  highlighted?: boolean;
+  focused: boolean;
   prefill: { weight: string; reps: string };
   prefillSourceId: string | null;
   saveState: SaveState;
@@ -34,17 +34,56 @@ const emit = defineEmits<{
   saveSet: [setId: string, values: { weight: string; reps: string }];
   deleteSet: [setId: string];
   remove: [];
+  focus: [];
 }>();
+
+function focusCard() {
+  if (!props.focused) emit("focus");
+}
+
+function formatCompactSetWeight(weight: string) {
+  const value = Number(weight);
+  if (props.assisted && value === 0) return "Bodyweight";
+
+  const formattedValue = props.assisted ? `-${Math.abs(value)}` : String(value);
+  return `${formattedValue}${props.unit}`;
+}
 </script>
 
 <template>
   <UCard
     :id="`exercise-${exerciseId}`"
-    :class="highlighted ? 'ring-2 ring-primary' : undefined"
+    :class="focused && editable ? 'ring-2 ring-primary' : undefined"
+    :role="focused ? undefined : 'button'"
+    :tabindex="focused ? undefined : 0"
+    @click="focusCard"
+    @keydown.enter.prevent="focusCard"
+    @keydown.space.prevent="focusCard"
   >
     <div class="space-y-4">
       <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0 space-y-1">
+        <div
+          v-if="!focused"
+          class="exercise-summary flex min-w-0 flex-1 flex-col items-start gap-y-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
+        >
+          <h2 class="font-semibold text-highlighted">{{ name }}</h2>
+          <template v-if="sets.length">
+            <div
+              class="exercise-summary-sets flex flex-wrap items-center gap-x-2 gap-y-1"
+            >
+              <span
+                v-for="set in sets"
+                :key="set.id"
+                class="exercise-summary-set inline-flex items-center gap-2 text-sm tabular-nums text-highlighted"
+              >
+                <span class="text-muted" aria-hidden="true">·</span>
+                {{ formatCompactSetWeight(set.weight) }} × {{ set.reps }}
+              </span>
+            </div>
+          </template>
+          <span v-else class="text-sm text-muted">No sets yet.</span>
+        </div>
+        <div v-else class="min-w-0 space-y-1">
           <h2 class="font-semibold text-highlighted">{{ name }}</h2>
           <p v-if="lastTime" class="text-sm text-muted">
             Last: {{ formatWorkoutDate(lastTime.workoutDate) }} ·
@@ -53,7 +92,7 @@ const emit = defineEmits<{
           </p>
         </div>
         <UButton
-          v-if="editable && sets.length === 0"
+          v-if="focused && editable && sets.length === 0"
           size="sm"
           color="neutral"
           variant="ghost"
@@ -65,14 +104,14 @@ const emit = defineEmits<{
         </UButton>
       </div>
 
-      <ol v-if="sets.length" class="space-y-2">
+      <ol v-if="sets.length" v-show="focused" class="space-y-2">
         <SetRow
           v-for="set in sets"
           :key="set.id"
           :set="set"
           :unit="unit"
           :assisted="assisted"
-          :editable="editable"
+          :editable="editable && focused"
           :editing="editingSetId === set.id"
           :disabled="disabled"
           @edit="emit('editSet', set.id)"
@@ -81,25 +120,29 @@ const emit = defineEmits<{
           @delete="emit('deleteSet', set.id)"
         />
       </ol>
-      <p v-else class="text-sm text-muted">No sets yet.</p>
+      <p v-if="focused && !sets.length" class="text-sm text-muted">
+        No sets yet.
+      </p>
 
-      <LastTimeSummary
-        v-if="editable && lastTime"
-        :sets="lastTime.sets"
-        :unit="lastTime.unit"
-        :assisted="assisted"
-      />
-      <SetEntryForm
-        v-if="editable"
-        :prefill="prefill"
-        :prefill-source-id="prefillSourceId"
-        :unit="unit"
-        :assisted="assisted"
-        :state="saveState"
-        :error="saveError"
-        :disabled="disabled"
-        @add="(values) => emit('add', values)"
-      />
+      <div v-show="focused" class="space-y-4">
+        <LastTimeSummary
+          v-if="editable && lastTime"
+          :sets="lastTime.sets"
+          :unit="lastTime.unit"
+          :assisted="assisted"
+        />
+        <SetEntryForm
+          v-if="editable"
+          :prefill="prefill"
+          :prefill-source-id="prefillSourceId"
+          :unit="unit"
+          :assisted="assisted"
+          :state="saveState"
+          :error="saveError"
+          :disabled="disabled"
+          @add="(values) => emit('add', values)"
+        />
+      </div>
     </div>
   </UCard>
 </template>
