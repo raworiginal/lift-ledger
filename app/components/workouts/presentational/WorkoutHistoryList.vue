@@ -20,30 +20,35 @@ const emit = defineEmits<{
       No completed workouts yet. Finished workouts will show up here.
     </p>
 
-    <ul v-else class="space-y-2">
-      <li v-for="workout in items" :key="workout.id">
-        <UCard>
+    <div v-else class="ledger-table-frame">
+      <div
+        class="ledger-history-grid ledger-column-heading gap-x-4 gap-y-1 px-3 py-2"
+      >
+        <span class="ledger-history-date">Date</span>
+        <span class="ledger-history-workout">Workout</span>
+        <span class="ledger-history-count">Sets</span>
+      </div>
+      <ul class="divide-y divide-muted">
+        <li v-for="workout in items" :key="workout.id">
           <button
             type="button"
-            class="flex w-full flex-wrap items-center justify-between gap-3 text-left"
+            class="ledger-history-grid min-h-16 w-full items-center gap-x-4 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-muted/60"
             @click="emit('open', workout.id)"
           >
-            <span class="space-y-1">
-              <span class="block font-semibold text-highlighted">
-                {{ workout.focus }}
-              </span>
-              <span class="block text-sm text-muted">
-                {{ formatWorkoutDate(workout.workoutDate) }}
-              </span>
+            <span class="ledger-history-date text-sm tabular-nums text-muted">
+              {{ formatWorkoutDate(workout.workoutDate) }}
             </span>
-            <span class="text-sm text-muted tabular-nums">
+            <span class="ledger-history-workout font-semibold text-highlighted">
+              {{ workout.focus }}
+            </span>
+            <span class="ledger-history-count text-sm text-muted tabular-nums">
               {{ workout.setCount }}
               {{ workout.setCount === 1 ? "set" : "sets" }}
             </span>
           </button>
-        </UCard>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </div>
 
     <div v-if="hasMore" class="flex justify-center">
       <UButton

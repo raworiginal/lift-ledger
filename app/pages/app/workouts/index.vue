@@ -13,8 +13,16 @@ function openWorkout(id: string) {
   <UContainer class="space-y-6 py-6 sm:py-10">
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div class="space-y-1">
-        <p class="text-sm font-medium text-primary">Workouts</p>
-        <h1 class="text-3xl font-semibold text-highlighted">History</h1>
+        <p
+          class="ledger-accent-red text-xs font-semibold tracking-[0.16em] uppercase"
+        >
+          Training record
+        </p>
+        <h1
+          class="ledger-heading ledger-ruled-heading text-3xl font-semibold text-highlighted"
+        >
+          Workout history
+        </h1>
         <p class="text-muted">Completed workouts, newest first.</p>
       </div>
       <UButton

@@ -10,8 +10,8 @@ defineProps<{
 </script>
 
 <template>
-  <div class="space-y-1 text-sm">
-    <p class="font-medium text-muted">Last time</p>
+  <div class="ledger-reference space-y-1 border-l-2 pl-3 text-sm">
+    <p class="ledger-accent-ochre font-medium">Last time</p>
     <ul class="flex flex-wrap gap-x-4 gap-y-1 tabular-nums text-highlighted">
       <li v-for="set in sets" :key="set.id">
         {{ formatSetWeight(set.weight, unit, assisted ?? false) }} ×

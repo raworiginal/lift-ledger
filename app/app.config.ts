@@ -2,10 +2,10 @@ export default defineAppConfig({
   ui: {
     colors: {
       primary: "cobalt",
-      secondary: "cobalt-gray",
+      secondary: "stone",
       info: "cyan",
       warning: "amber",
-      neutral: "cobalt-gray",
+      neutral: "stone",
     },
     icons: {
       arrowDown: "i-bi-arrow-down",

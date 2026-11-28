@@ -243,7 +243,10 @@ function focusExercise(exerciseId: string) {
         :title="actionError"
       />
 
-      <div v-if="detail.exercises.length" class="space-y-4">
+      <div
+        v-if="detail.exercises.length"
+        class="space-y-4 border-t border-muted pt-5"
+      >
         <ExerciseGroup
           v-for="group in detail.exercises"
           :key="group.exerciseId"

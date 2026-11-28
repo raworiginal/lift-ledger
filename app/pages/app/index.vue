@@ -75,9 +75,15 @@ const shortcuts = computed(() => [
 <template>
   <UContainer class="py-10 sm:py-14">
     <div class="space-y-8">
-      <header class="space-y-2">
-        <p class="text-sm font-medium text-primary">Your account</p>
-        <h1 class="text-3xl font-semibold text-highlighted">
+      <header class="space-y-2 border-b border-muted pb-6">
+        <p
+          class="ledger-accent-red text-xs font-semibold tracking-[0.16em] uppercase"
+        >
+          Your training record
+        </p>
+        <h1
+          class="ledger-heading ledger-ruled-heading text-3xl font-semibold text-highlighted"
+        >
           Welcome back, {{ user?.name || "there" }}
         </h1>
         <p class="max-w-2xl text-muted">
@@ -85,10 +91,10 @@ const shortcuts = computed(() => [
         </p>
       </header>
 
-      <UCard>
+      <UCard class="border border-default shadow-none">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1">
-            <h2 class="font-semibold text-highlighted">
+            <h2 class="ledger-heading text-xl font-semibold text-highlighted">
               {{ draft ? "Workout in progress" : "Log a workout" }}
             </h2>
             <p class="text-sm text-muted">
@@ -125,10 +131,12 @@ const shortcuts = computed(() => [
         @retry="refreshProgression()"
       />
 
-      <UCard>
+      <UCard class="border border-default shadow-none">
         <div class="space-y-4">
           <div class="space-y-1">
-            <h2 class="font-semibold text-highlighted">Activity</h2>
+            <h2 class="ledger-heading text-xl font-semibold text-highlighted">
+              Activity
+            </h2>
             <p class="text-sm text-muted">
               Days with a completed workout over the last 52 weeks.
             </p>
@@ -177,7 +185,7 @@ const shortcuts = computed(() => [
         @submit="startWorkout"
       />
 
-      <div class="grid gap-4 sm:grid-cols-2">
+      <div class="grid gap-4 border-t border-muted pt-6 sm:grid-cols-2">
         <UPageCard
           v-for="shortcut in shortcuts"
           :key="shortcut.to"

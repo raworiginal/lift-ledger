@@ -61,16 +61,27 @@ function submit() {
 </script>
 
 <template>
-  <li
-    class="flex flex-wrap items-center gap-3 rounded-md border border-default px-3 py-2"
-  >
+  <li class="ledger-record-grid ledger-set-row items-center">
     <template v-if="!editing || !editable">
-      <span class="w-14 text-sm text-muted">Set {{ set.setNumber }}</span>
-      <span class="flex-1 font-medium text-highlighted tabular-nums">
-        {{ formatSetWeight(set.weight, unit, assisted ?? false) }} ×
+      <span class="ledger-record-col-set self-stretch py-2 text-sm text-muted">
+        Set {{ set.setNumber }}
+      </span>
+      <span
+        class="ledger-record-col-weight py-2 font-medium text-highlighted tabular-nums"
+      >
+        <span class="sr-only">Weight: </span>
+        {{ formatSetWeight(set.weight, unit, assisted ?? false) }}
+      </span>
+      <span
+        class="ledger-record-col-reps py-2 font-medium text-highlighted tabular-nums"
+      >
+        <span class="sr-only">Reps: </span>
         {{ set.reps }}
       </span>
-      <div v-if="editable" class="flex gap-1">
+      <div
+        v-if="editable"
+        class="ledger-record-actions col-span-3 flex justify-self-end gap-1 px-2"
+      >
         <UButton
           size="sm"
           color="neutral"
@@ -98,7 +109,7 @@ function submit() {
 
     <form
       v-else
-      class="flex w-full flex-wrap items-start gap-2"
+      class="col-span-3 flex w-full flex-wrap items-start gap-2 px-3 py-2 sm:col-span-4"
       @submit.prevent="submit"
     >
       <span class="w-14 pt-2 text-sm text-muted">Set {{ set.setNumber }}</span>

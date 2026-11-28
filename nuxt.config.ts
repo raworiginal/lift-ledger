@@ -16,22 +16,30 @@ export default defineNuxtConfig({
     head: {
       title: "Lift Ledger",
       meta: [
-        { name: "theme-color", content: "#1e40af" },
+        { name: "theme-color", content: "#f7f5ee" },
         { name: "apple-mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-title", content: "Lift Ledger" },
       ],
-      link: [{ rel: "apple-touch-icon", href: "/pwa-192x192.png" }],
+      link: [
+        { rel: "icon", type: "image/svg+xml", href: "/pwa-icon.svg" },
+        { rel: "apple-touch-icon", href: "/pwa-192x192.png" },
+      ],
     },
   },
   pwa: {
     registerType: "prompt",
-    includeAssets: ["favicon.ico", "pwa-192x192.png", "pwa-512x512.png"],
+    includeAssets: [
+      "favicon.ico",
+      "pwa-icon.svg",
+      "pwa-192x192.png",
+      "pwa-512x512.png",
+    ],
     manifest: {
       name: "Lift Ledger",
       short_name: "Lift Ledger",
       description: "Track your strength training workouts and progress.",
-      theme_color: "#1e40af",
-      background_color: "#172554",
+      theme_color: "#f7f5ee",
+      background_color: "#f7f5ee",
       display: "standalone",
       icons: [
         {
