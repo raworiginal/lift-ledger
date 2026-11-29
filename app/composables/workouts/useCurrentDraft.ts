@@ -22,6 +22,7 @@ export function useCurrentDraft() {
     date: string;
     focus: string;
     unit: WorkoutUnit;
+    routineId?: string;
   }): Promise<WorkoutSummary> {
     const workout = await requestFetch<WorkoutSummary>("/api/workouts", {
       method: "POST",

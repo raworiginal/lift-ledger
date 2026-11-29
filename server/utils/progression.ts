@@ -14,11 +14,12 @@ export function buildProgressionItems(
   rows: RecentExerciseSessionRow[],
   preferences: TrainingPreferences,
   window: { start: string; end: string },
+  maxItems = MAX_ITEMS,
 ): ExerciseProgression[] {
   return [...groupSessionsByExercise(rows).values()]
     .filter((sessions) => newestSession(sessions).date >= window.start)
     .sort((a, b) => compareSessions(newestSession(b), newestSession(a)))
-    .slice(0, MAX_ITEMS)
+    .slice(0, maxItems)
     .map((sessions) => buildExerciseProgression(sessions, preferences, window));
 }
 

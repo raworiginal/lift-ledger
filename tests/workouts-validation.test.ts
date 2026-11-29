@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   focusSchema,
   repsInputSchema,
+  startWorkoutRequestSchema,
   unitSchema,
   weightEntrySchema,
   weightInputSchema,
@@ -12,6 +13,19 @@ import {
 
 const today = "2026-11-20";
 const dateSchema = workoutDateSchema(today);
+
+test("starting a workout can optionally select a routine", () => {
+  assert.equal(
+    startWorkoutRequestSchema.safeParse({
+      today,
+      date: today,
+      focus: "Push",
+      unit: "lb",
+      routineId: "9f6b7a71-d351-4650-ae11-83c73ad9ec7a",
+    }).success,
+    true,
+  );
+});
 
 test("date rejects values that are not real calendar dates", () => {
   assert.equal(dateSchema.safeParse("2026-02-30").success, false);

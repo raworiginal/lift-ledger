@@ -17,6 +17,11 @@ import {
 import type { db as hubDb } from "@nuxthub/db";
 import { z } from "zod";
 import { exercises } from "../db/schema/exercises";
+import {
+  routineExerciseAlternatives,
+  routineExercises,
+  routines,
+} from "../db/schema/routines";
 import { workoutExercises, workouts, workoutSets } from "../db/schema/workouts";
 import { numberSetsWithinExercise } from "../../app/utils/workout-sets";
 import {
@@ -231,6 +236,41 @@ async function withLastTime(
   };
 }
 
+async function loadRoutineAlternatives(
+  reader: Reader,
+  routineExerciseId: string | null,
+  currentExerciseId: string,
+) {
+  if (!routineExerciseId) return [];
+  const [primary] = await reader
+    .select({
+      id: exercises.id,
+      name: exercises.nameEn,
+      equipment: exercises.equipment,
+    })
+    .from(routineExercises)
+    .innerJoin(exercises, eq(routineExercises.exerciseId, exercises.id))
+    .where(eq(routineExercises.id, routineExerciseId))
+    .limit(1);
+  if (!primary) return [];
+  const alternatives = await reader
+    .select({
+      id: exercises.id,
+      name: exercises.nameEn,
+      equipment: exercises.equipment,
+    })
+    .from(routineExerciseAlternatives)
+    .innerJoin(
+      exercises,
+      eq(routineExerciseAlternatives.exerciseId, exercises.id),
+    )
+    .where(eq(routineExerciseAlternatives.routineExerciseId, routineExerciseId))
+    .orderBy(asc(routineExerciseAlternatives.position));
+  return [primary, ...alternatives].filter(
+    (exercise) => exercise.id !== currentExerciseId,
+  );
+}
+
 async function loadGroup(
   reader: Reader,
   workoutId: string,
@@ -239,6 +279,7 @@ async function loadGroup(
   const [row] = await reader
     .select({
       exerciseId: workoutExercises.exerciseId,
+      routineExerciseId: workoutExercises.routineExerciseId,
       position: workoutExercises.position,
       name: exercises.nameEn,
     })
@@ -256,6 +297,11 @@ async function loadGroup(
   return {
     ...row,
     assisted: isAssistedExercise(row.name),
+    alternatives: await loadRoutineAlternatives(
+      reader,
+      row.routineExerciseId,
+      row.exerciseId,
+    ),
     sets: await loadSets(reader, workoutId, exerciseId),
   };
 }
@@ -343,6 +389,7 @@ export async function getWorkoutDetail(
   const groupRows = await db
     .select({
       exerciseId: workoutExercises.exerciseId,
+      routineExerciseId: workoutExercises.routineExerciseId,
       position: workoutExercises.position,
       name: exercises.nameEn,
     })
@@ -356,10 +403,15 @@ export async function getWorkoutDetail(
   return {
     ...toSummary(row),
     exercises: await Promise.all(
-      groupRows.map((group) =>
+      groupRows.map(async (group) =>
         withLastTime(db, userId, workoutId, {
           ...group,
           assisted: isAssistedExercise(group.name),
+          alternatives: await loadRoutineAlternatives(
+            db,
+            group.routineExerciseId,
+            group.exerciseId,
+          ),
           sets: sets.filter((set) => set.exerciseId === group.exerciseId),
         }),
       ),
@@ -419,6 +471,7 @@ export async function listRecentExerciseSessions(
   db: WorkoutDb,
   userId: string,
   window: { start: string; end: string },
+  routineId?: string,
 ): Promise<RecentExerciseSessionRow[]> {
   const ranked = db.$with("ranked").as(
     db
@@ -440,6 +493,7 @@ export async function listRecentExerciseSessions(
           eq(workouts.userId, userId),
           isNotNull(workouts.completedAt),
           lte(workouts.workoutDate, window.end),
+          ...(routineId ? [eq(workouts.routineId, routineId)] : []),
         ),
       )
       .groupBy(workoutSets.exerciseId, workouts.id),
@@ -496,29 +550,77 @@ export async function listRecentExerciseSessions(
 export async function startDraft(
   db: WorkoutDb,
   userId: string,
-  input: { date: string; focus: string; unit: WorkoutUnit },
+  input: {
+    date: string;
+    focus: string;
+    unit: WorkoutUnit;
+    routineId?: string;
+  },
 ): Promise<{ workout: WorkoutSummary; created: boolean }> {
-  const inserted = await db
-    .insert(workouts)
-    .values({
-      userId,
-      workoutDate: input.date,
-      focus: input.focus,
-      unit: input.unit,
-    })
-    .onConflictDoNothing({
-      target: workouts.userId,
-      where: sql`${workouts.completedAt} is null`,
-    })
-    .returning({ id: workouts.id });
+  return db.transaction(async (tx) => {
+    let planExercises: Array<{
+      id: string;
+      exerciseId: string;
+    }> = [];
+    if (input.routineId) {
+      const [routine] = await tx
+        .select({ id: routines.id })
+        .from(routines)
+        .where(
+          and(eq(routines.id, input.routineId), eq(routines.userId, userId)),
+        )
+        .limit(1);
+      if (!routine) throw new WorkoutError(404, "Routine not found.");
+      planExercises = await tx
+        .select({
+          id: routineExercises.id,
+          exerciseId: routineExercises.exerciseId,
+        })
+        .from(routineExercises)
+        .where(eq(routineExercises.routineId, input.routineId))
+        .orderBy(asc(routineExercises.position));
+    }
 
-  if (inserted[0]) {
-    return { workout: await loadSummary(db, inserted[0].id), created: true };
-  }
+    const inserted = await tx
+      .insert(workouts)
+      .values({
+        userId,
+        workoutDate: input.date,
+        focus: input.focus,
+        unit: input.unit,
+        routineId: input.routineId ?? null,
+      })
+      .onConflictDoNothing({
+        target: workouts.userId,
+        where: sql`${workouts.completedAt} is null`,
+      })
+      .returning({ id: workouts.id });
 
-  const existing = await getDraft(db, userId);
-  if (!existing) throw statusChanged();
-  return { workout: existing, created: false };
+    if (inserted[0]) {
+      if (planExercises.length > 0) {
+        await tx.insert(workoutExercises).values(
+          planExercises.map((exercise, position) => ({
+            workoutId: inserted[0]!.id,
+            exerciseId: exercise.exerciseId,
+            routineExerciseId: exercise.id,
+            position,
+          })),
+        );
+      }
+      return {
+        workout: await loadSummary(tx, inserted[0].id),
+        created: true,
+      };
+    }
+
+    const [row] = await tx
+      .select(summaryColumns)
+      .from(workouts)
+      .where(and(eq(workouts.userId, userId), isNull(workouts.completedAt)))
+      .limit(1);
+    if (!row) throw statusChanged();
+    return { workout: toSummary(row), created: false };
+  });
 }
 
 export async function updateWorkout(
@@ -621,6 +723,98 @@ export async function addExerciseToWorkout(
       exercise: await withLastTime(tx, userId, workoutId, exercise),
       created: true,
     };
+  });
+}
+
+export async function swapRoutineExercise(
+  db: WorkoutDb,
+  userId: string,
+  workoutId: string,
+  currentExerciseId: string,
+  input: { exerciseId: string; expectedStatus: WorkoutStatus },
+): Promise<WorkoutExerciseGroup> {
+  return db.transaction(async (tx) => {
+    await lockOwnedWorkout(tx, userId, workoutId, input.expectedStatus);
+    const [group] = await tx
+      .select({ routineExerciseId: workoutExercises.routineExerciseId })
+      .from(workoutExercises)
+      .where(
+        and(
+          eq(workoutExercises.workoutId, workoutId),
+          eq(workoutExercises.exerciseId, currentExerciseId),
+        ),
+      )
+      .limit(1);
+    if (!group) throw new WorkoutError(404, "Exercise not found in workout.");
+    if (!group.routineExerciseId) {
+      throw new WorkoutError(400, "This exercise has no saved alternatives.");
+    }
+    if ((await loadSets(tx, workoutId, currentExerciseId)).length > 0) {
+      throw new WorkoutError(
+        409,
+        "Delete the sets before changing this routine exercise.",
+      );
+    }
+
+    const [routineExercise] = await tx
+      .select({ routineId: routineExercises.routineId })
+      .from(routineExercises)
+      .innerJoin(workouts, eq(workouts.routineId, routineExercises.routineId))
+      .where(
+        and(
+          eq(workouts.id, workoutId),
+          eq(routineExercises.id, group.routineExerciseId),
+        ),
+      )
+      .limit(1);
+    if (!routineExercise) {
+      throw new WorkoutError(404, "Routine exercise not found.");
+    }
+
+    const [allowedAlternative] = await tx
+      .select({ exerciseId: routineExerciseAlternatives.exerciseId })
+      .from(routineExerciseAlternatives)
+      .where(
+        and(
+          eq(
+            routineExerciseAlternatives.routineExerciseId,
+            group.routineExerciseId,
+          ),
+          eq(routineExerciseAlternatives.exerciseId, input.exerciseId),
+        ),
+      )
+      .limit(1);
+    const [primaryExercise] = await tx
+      .select({ exerciseId: routineExercises.exerciseId })
+      .from(routineExercises)
+      .where(
+        and(
+          eq(routineExercises.id, group.routineExerciseId),
+          eq(routineExercises.exerciseId, input.exerciseId),
+        ),
+      )
+      .limit(1);
+    if (!allowedAlternative && !primaryExercise) {
+      throw new WorkoutError(400, "Choose one of this routine's alternatives.");
+    }
+
+    const existing = await loadGroup(tx, workoutId, input.exerciseId);
+    if (existing) {
+      throw new WorkoutError(409, "That exercise is already in this workout.");
+    }
+
+    await tx
+      .update(workoutExercises)
+      .set({ exerciseId: input.exerciseId })
+      .where(
+        and(
+          eq(workoutExercises.workoutId, workoutId),
+          eq(workoutExercises.exerciseId, currentExerciseId),
+        ),
+      );
+    const swapped = await loadGroup(tx, workoutId, input.exerciseId);
+    if (!swapped) throw notFound();
+    return withLastTime(tx, userId, workoutId, swapped);
   });
 }
 

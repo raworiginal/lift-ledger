@@ -256,6 +256,7 @@ function focusExercise(exerciseId: string) {
           :sets="group.sets"
           :unit="detail.unit"
           :last-time="group.lastTime"
+          :alternatives="group.alternatives"
           :editable="canEdit"
           :focused="!canEdit || focusedExerciseId === group.exerciseId"
           :prefill="prefillFor(group.exerciseId)"
@@ -269,6 +270,9 @@ function focusExercise(exerciseId: string) {
           @save-set="saveEdit"
           @delete-set="deleteSet"
           @remove="editor.removeExercise(group.exerciseId)"
+          @swap="
+            (exerciseId) => editor.swapExercise(group.exerciseId, exerciseId)
+          "
           @focus="focusExercise(group.exerciseId)"
         />
       </div>

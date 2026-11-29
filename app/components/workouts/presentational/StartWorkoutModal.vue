@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { WorkoutUnit } from "~~/shared/types/workouts";
+import type { Routine } from "~~/shared/types/routines";
 import { startWorkoutSchema } from "~~/shared/validation/workouts";
+
+const NO_ROUTINE = "__no_routine__";
 
 const props = defineProps<{
   open: boolean;
@@ -9,20 +12,41 @@ const props = defineProps<{
   pending: boolean;
   error?: string;
   defaultUnit: WorkoutUnit;
+  routines?: Routine[];
 }>();
 
 const emit = defineEmits<{
   "update:open": [open: boolean];
-  submit: [values: { date: string; focus: string; unit: WorkoutUnit }];
+  submit: [
+    values: {
+      date: string;
+      focus: string;
+      unit: WorkoutUnit;
+      routineId?: string;
+    },
+  ];
 }>();
 
-const state = reactive<{ date: string; focus: string; unit: WorkoutUnit }>({
+const state = reactive<{
+  date: string;
+  focus: string;
+  unit: WorkoutUnit;
+  routineId: string;
+}>({
   date: props.defaultDate,
   focus: "",
   unit: props.defaultUnit,
+  routineId: NO_ROUTINE,
 });
 
 const schema = computed(() => startWorkoutSchema(props.today));
+const routineItems = computed(() => [
+  { label: "No routine", value: NO_ROUTINE },
+  ...(props.routines ?? []).map((routine) => ({
+    label: routine.title,
+    value: routine.id,
+  })),
+]);
 
 const unitItems: Array<{ label: string; value: WorkoutUnit }> = [
   { label: "Pounds (lb)", value: "lb" },
@@ -36,6 +60,15 @@ watch(
     state.date = props.defaultDate;
     state.focus = "";
     state.unit = props.defaultUnit;
+    state.routineId = NO_ROUTINE;
+  },
+);
+
+watch(
+  () => state.routineId,
+  (routineId) => {
+    const routine = props.routines?.find((item) => item.id === routineId);
+    if (routine) state.focus = routine.focus;
   },
 );
 
@@ -44,6 +77,7 @@ function onSubmit() {
     date: state.date,
     focus: state.focus.trim(),
     unit: state.unit,
+    ...(state.routineId !== NO_ROUTINE ? { routineId: state.routineId } : {}),
   });
 }
 </script>
@@ -69,6 +103,19 @@ function onSubmit() {
             v-model="state.date"
             type="date"
             :max="today"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          v-if="routines?.length"
+          label="Routine"
+          name="routineId"
+          help="Choose a routine to prefill its exercises, or leave blank."
+        >
+          <USelect
+            v-model="state.routineId"
+            :items="routineItems"
             class="w-full"
           />
         </UFormField>

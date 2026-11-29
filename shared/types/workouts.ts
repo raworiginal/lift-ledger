@@ -37,6 +37,8 @@ export interface WorkoutExerciseGroup {
   name: string;
   assisted: boolean;
   position: number;
+  routineExerciseId: string | null;
+  alternatives: ExerciseOption[];
   sets: WorkoutSet[];
   lastTime: LastTime | null;
 }

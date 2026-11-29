@@ -3,6 +3,7 @@ import { progressionWindow } from "../../../shared/progression/progression";
 import { activityQuerySchema } from "../../../shared/validation/workouts";
 import { getTrainingPreferences } from "../../utils/preferences";
 import { buildProgressionItems } from "../../utils/progression";
+import { getRoutine } from "../../utils/routines";
 import {
   authorizeWorkoutRequest,
   parseRequest,
@@ -16,10 +17,35 @@ export default defineEventHandler(async (event) => {
   const window = progressionWindow(query.today);
   return withWorkoutErrors(async () => {
     const preferences = await getTrainingPreferences(db, userId);
-    const rows = await listRecentExerciseSessions(db, userId, window);
+    let exerciseIds: Set<string> | null = null;
+    if (query.routineId) {
+      const routine = await getRoutine(db, userId, query.routineId);
+      if (!routine) {
+        throw createError({
+          statusCode: 404,
+          statusMessage: "Routine not found.",
+        });
+      }
+      exerciseIds = new Set(
+        routine.exercises.map((exercise) => exercise.exerciseId),
+      );
+    }
+    const rows = await listRecentExerciseSessions(
+      db,
+      userId,
+      window,
+      query.routineId,
+    );
     return {
       preferences,
-      items: buildProgressionItems(rows, preferences, window),
+      items: buildProgressionItems(
+        exerciseIds
+          ? rows.filter((row) => exerciseIds?.has(row.exerciseId))
+          : rows,
+        preferences,
+        window,
+        30,
+      ),
     };
   });
 });

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type {
+  ExerciseOption,
   LastTime,
   SaveState,
   WorkoutSet,
@@ -17,6 +18,7 @@ const props = defineProps<{
   sets: WorkoutSet[];
   unit: WorkoutUnit;
   lastTime: LastTime | null;
+  alternatives?: ExerciseOption[];
   editable: boolean;
   disabled?: boolean;
   focused: boolean;
@@ -34,6 +36,7 @@ const emit = defineEmits<{
   saveSet: [setId: string, values: { weight: string; reps: string }];
   deleteSet: [setId: string];
   remove: [];
+  swap: [exerciseId: string];
   focus: [];
 }>();
 
@@ -107,6 +110,28 @@ function formatCompactSetWeight(weight: string) {
         >
           Remove exercise
         </UButton>
+      </div>
+
+      <div
+        v-if="focused && editable && sets.length === 0 && alternatives?.length"
+        class="space-y-2 rounded-md bg-elevated p-3"
+      >
+        <p class="text-sm text-muted">
+          Equipment unavailable? Switch exercise:
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <UButton
+            v-for="alternative in alternatives ?? []"
+            :key="alternative.id"
+            size="xs"
+            color="neutral"
+            variant="outline"
+            :disabled="disabled"
+            @click="emit('swap', alternative.id)"
+          >
+            {{ alternative.name }}
+          </UButton>
+        </div>
       </div>
 
       <div v-if="sets.length" v-show="focused" class="ledger-table-frame">

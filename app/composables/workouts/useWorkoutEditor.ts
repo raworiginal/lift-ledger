@@ -132,6 +132,26 @@ export function useWorkoutEditor(workoutId: string) {
     );
   }
 
+  function swapExercise(currentExerciseId: string, exerciseId: string) {
+    if (saves[currentExerciseId]?.state === "saving") {
+      return Promise.resolve(false);
+    }
+    return mutate(
+      () =>
+        $fetch<unknown>(
+          `${basePath}/exercises/${encodeURIComponent(currentExerciseId)}/swap`,
+          {
+            method: "PATCH",
+            body: { exerciseId, expectedStatus: currentStatus() },
+          },
+        ),
+      "Could not switch to that alternative.",
+    ).then((swapped) => {
+      if (swapped) selectExercise(exerciseId);
+      return swapped;
+    });
+  }
+
   function removeExercise(exerciseId: string) {
     if (saves[exerciseId]?.state === "saving") return Promise.resolve(false);
     return mutate(
@@ -310,6 +330,7 @@ export function useWorkoutEditor(workoutId: string) {
     selectExercise,
     refresh,
     addExercise,
+    swapExercise,
     removeExercise,
     saveSet,
     saveStateFor,

@@ -10,6 +10,7 @@ const items = computed<NavigationMenuItem[]>(() =>
   props.loggedIn
     ? [
         { label: "Workouts", to: "/app/workouts" },
+        { label: "Routines", to: "/app/routines" },
         { label: "Exercises", to: "/app/exercises" },
       ]
     : [

@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
       date: body.date,
       focus: body.focus,
       unit: body.unit,
+      routineId: body.routineId,
     }),
   );
   setResponseStatus(event, created ? 201 : 200);

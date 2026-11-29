@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "#auth/schema";
 import { exercises } from "./exercises";
+import { routineExercises, routines } from "./routines";
 
 export const workoutUnit = pgEnum("workout_unit", ["kg", "lb"]);
 
@@ -28,6 +29,9 @@ export const workouts = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    routineId: uuid("routine_id").references(() => routines.id, {
+      onDelete: "set null",
+    }),
     workoutDate: date("workout_date", { mode: "string" }).notNull(),
     focus: varchar("focus", { length: 50 }).notNull(),
     unit: workoutUnit("unit").notNull(),
@@ -58,6 +62,10 @@ export const workoutExercises = pgTable(
     exerciseId: text("exercise_id")
       .notNull()
       .references(() => exercises.id, { onDelete: "restrict" }),
+    routineExerciseId: uuid("routine_exercise_id").references(
+      () => routineExercises.id,
+      { onDelete: "set null" },
+    ),
     position: integer("position").notNull(),
   },
   (table) => [

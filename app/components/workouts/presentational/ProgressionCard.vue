@@ -5,21 +5,33 @@ import type {
   ExerciseProgression,
   TrainingPreferences,
 } from "~~/shared/types/workouts";
+import type { Routine } from "~~/shared/types/routines";
+import type { TabsItem } from "@nuxt/ui";
 import { formatWeightOneDecimal } from "~/utils/format-weight";
 
 const props = defineProps<{
   items: ExerciseProgression[];
   preferences: TrainingPreferences | null;
   status: AsyncStatus;
+  routines: Routine[];
+  activeTab: string;
 }>();
 
 const emit = defineEmits<{
   retry: [];
+  "update:activeTab": [value: string];
 }>();
 
 const readyCount = computed(
   () => props.items.filter((item) => item.status === "ready").length,
 );
+const tabs = computed<TabsItem[]>(() => [
+  { label: "Recent", value: "recent" },
+  ...props.routines.map((routine) => ({
+    label: routine.title,
+    value: routine.id,
+  })),
+]);
 </script>
 
 <template>
@@ -45,6 +57,14 @@ const readyCount = computed(
           {{ readyCount }} ready
         </p>
       </div>
+
+      <UTabs
+        :items="tabs"
+        :model-value="activeTab"
+        :content="false"
+        class="w-full"
+        @update:model-value="emit('update:activeTab', String($event))"
+      />
 
       <div
         v-if="status === 'error'"

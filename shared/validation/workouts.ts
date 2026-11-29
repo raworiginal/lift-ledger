@@ -101,6 +101,7 @@ export const expectedStatusQuerySchema = z.object({
 
 export const activityQuerySchema = z.object({
   today: localDateSchema,
+  routineId: z.uuid().optional(),
 });
 
 export const weeklyTrainingGoalSchema = z.object({
@@ -135,6 +136,7 @@ export const startWorkoutRequestSchema = z
     date: z.string(),
     focus: focusSchema,
     unit: unitSchema,
+    routineId: z.uuid().optional(),
   })
   .superRefine(addDateIssues);
 
@@ -149,6 +151,11 @@ export const updateWorkoutRequestSchema = z
   .superRefine(addDateIssues);
 
 export const addExerciseRequestSchema = z.object({
+  exerciseId: exerciseIdSchema,
+  expectedStatus: expectedStatusSchema,
+});
+
+export const swapExerciseRequestSchema = z.object({
   exerciseId: exerciseIdSchema,
   expectedStatus: expectedStatusSchema,
 });

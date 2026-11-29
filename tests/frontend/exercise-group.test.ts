@@ -109,4 +109,39 @@ describe("ExerciseGroup", () => {
     expect(summary.text()).toContain("Bodyweight × 4");
     expect(summary.text()).not.toContain("assist");
   });
+
+  it("offers saved routine alternatives before the first set is logged", async () => {
+    const wrapper = await mountGroup({
+      sets: [],
+      alternatives: [
+        {
+          id: "dumbbell-press",
+          name: "Dumbbell Press",
+          equipment: "dumbbell",
+        },
+      ],
+    });
+
+    const swapButton = wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("Dumbbell Press"));
+    expect(wrapper.text()).toContain("Equipment unavailable?");
+    expect(swapButton).toBeDefined();
+    await swapButton?.trigger("click");
+    expect(wrapper.emitted("swap")).toEqual([["dumbbell-press"]]);
+  });
+
+  it("does not offer a routine swap after sets have been logged", async () => {
+    const wrapper = await mountGroup({
+      alternatives: [
+        {
+          id: "dumbbell-press",
+          name: "Dumbbell Press",
+          equipment: "dumbbell",
+        },
+      ],
+    });
+
+    expect(wrapper.text()).not.toContain("Equipment unavailable?");
+  });
 });

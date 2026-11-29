@@ -53,4 +53,91 @@ describe("StartWorkoutModal", () => {
 
     expect(await submittedUnit(wrapper)).toMatchObject({ unit: "lb" });
   });
+
+  it("allows choosing and clearing a routine without an empty select value", async () => {
+    const wrapper = await mountModal({
+      open: true,
+      routines: [
+        {
+          id: "routine-push",
+          title: "Push day",
+          focus: "Push",
+          exercises: [],
+        },
+      ],
+    });
+
+    const routineSelect = document.body.querySelector('[role="combobox"]');
+    expect(routineSelect).not.toBeNull();
+    routineSelect?.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        ctrlKey: false,
+        pointerType: "mouse",
+      }),
+    );
+    await flushPromises();
+    const routineOption = [
+      ...document.body.querySelectorAll('[role="option"]'),
+    ].find((option) => option.textContent?.trim() === "Push day");
+    expect(routineOption).toBeDefined();
+    routineOption?.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        pointerType: "mouse",
+      }),
+    );
+    routineOption?.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        button: 0,
+        pointerType: "mouse",
+      }),
+    );
+    await flushPromises();
+    expect(
+      document.body.querySelector<HTMLInputElement>('input[maxlength="60"]')
+        ?.value,
+    ).toBe("Push");
+
+    routineSelect?.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        ctrlKey: false,
+        pointerType: "mouse",
+      }),
+    );
+    await flushPromises();
+    const noRoutineOption = [
+      ...document.body.querySelectorAll('[role="option"]'),
+    ].find((option) => option.textContent?.trim() === "No routine");
+    expect(noRoutineOption).toBeDefined();
+    noRoutineOption?.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        pointerType: "mouse",
+      }),
+    );
+    noRoutineOption?.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        button: 0,
+        pointerType: "mouse",
+      }),
+    );
+    await flushPromises();
+
+    const form = document.body.querySelector("form");
+    form?.dispatchEvent(
+      new Event("submit", { cancelable: true, bubbles: true }),
+    );
+    await flushPromises();
+    expect(wrapper.emitted("submit")?.at(-1)?.[0]).not.toHaveProperty(
+      "routineId",
+    );
+  });
 });

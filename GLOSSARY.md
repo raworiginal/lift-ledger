@@ -8,6 +8,10 @@ Lift Ledger tracks progress and consistency in weight-lifting sessions. This glo
 A training session recorded on a specific calendar date. A workout is either a draft or completed.
 _Avoid_: Session (reserved for login sessions), routine, training day
 
+**Routine**:
+A reusable, ordered workout plan with a title, focus, exercises, and up to three alternatives for each exercise. Starting a routine creates a workout prefilled with its planned exercises.
+_Avoid_: Template workout, training day
+
 **Draft**:
 A workout that has not been finished. A user can have at most one draft at a time.
 _Avoid_: In-progress workout, pending workout
