@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WEEKLY_GOAL_MAX, WEEKLY_GOAL_MIN } from "../activity/consistency";
 
 export const WORKOUT_FOCUS_MAX_LENGTH = 50;
 
@@ -100,6 +101,11 @@ export const expectedStatusQuerySchema = z.object({
 
 export const activityQuerySchema = z.object({
   today: localDateSchema,
+});
+
+export const weeklyTrainingGoalSchema = z.object({
+  today: localDateSchema,
+  days: z.number().int().min(WEEKLY_GOAL_MIN).max(WEEKLY_GOAL_MAX),
 });
 
 export const listWorkoutsQuerySchema = z.object({

@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { eq } from "drizzle-orm";
 import type postgres from "postgres";
-import { heatmapWindow } from "../../shared/activity/heatmap";
+import { consistencyWindow } from "../../shared/activity/consistency";
+import { addDays, heatmapWindow } from "../../shared/activity/heatmap";
 import { workouts, workoutSets } from "../../server/db/schema/workouts";
 import {
   addExerciseToWorkout,
@@ -14,6 +15,7 @@ import {
   getWorkoutDetail,
   listActiveDays,
   listCompletedWorkouts,
+  listCompletedWorkoutsInWindow,
   removeExerciseFromWorkout,
   saveSet,
   startDraft,
@@ -732,6 +734,44 @@ test("active days include only the user's completed workouts inside the window",
   const activity = await listActiveDays(db, userId, window);
 
   assert.deepEqual(activity.activeDates, [window.start, today, "2026-11-22"]);
+});
+
+test("consistency workout markers include every owned completed session in range", async () => {
+  const userId = await newUser();
+  const other = await newUser();
+  const today = "2026-11-20";
+  const window = consistencyWindow(today);
+  const firstId = await finishedWorkout(userId, today, exerciseIds[0], [
+    { weight: "20", reps: "10" },
+  ]);
+  const secondId = await finishedWorkout(userId, today, exerciseIds[0], [
+    { weight: "25", reps: "10" },
+    { weight: "30", reps: "8" },
+  ]);
+  const boundaryId = await finishedWorkout(
+    userId,
+    window.start,
+    exerciseIds[0],
+    [{ weight: "20", reps: "10" }],
+  );
+  await finishedWorkout(userId, addDays(window.start, -1), exerciseIds[0], [
+    { weight: "20", reps: "10" },
+  ]);
+  await finishedWorkout(other, today, exerciseIds[0], [
+    { weight: "20", reps: "10" },
+  ]);
+  await startWorkout(userId, today);
+
+  const markers = await listCompletedWorkoutsInWindow(db, userId, window);
+  const markerById = new Map(markers.map((marker) => [marker.id, marker]));
+
+  assert.deepEqual(
+    markers.map(({ id }) => id).sort(),
+    [boundaryId, firstId, secondId].sort(),
+  );
+  assert.equal(markerById.get(boundaryId)?.workoutDate, window.start);
+  assert.equal(markerById.get(firstId)?.setCount, 1);
+  assert.equal(markerById.get(secondId)?.setCount, 2);
 });
 
 test("regular exercises reject negative weights and accept zero", async () => {

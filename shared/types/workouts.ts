@@ -43,6 +43,13 @@ export interface WorkoutExerciseGroup {
 
 export interface WorkoutActivity {
   activeDates: string[];
+  weeklyGoals: WeeklyTrainingGoal[];
+  workouts: WorkoutSummary[];
+}
+
+export interface WeeklyTrainingGoal {
+  effectiveWeek: string;
+  days: number;
 }
 
 export interface WorkoutDetail extends WorkoutSummary {

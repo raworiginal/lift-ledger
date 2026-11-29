@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import ActivityHeatmap from "~/components/workouts/presentational/ActivityHeatmap.vue";
 import ProgressionCard from "~/components/workouts/presentational/ProgressionCard.vue";
 import StartWorkoutModal from "~/components/workouts/presentational/StartWorkoutModal.vue";
+import WeeklyConsistencyCard from "~/components/workouts/presentational/WeeklyConsistencyCard.vue";
 import { useActivity } from "~/composables/workouts/useActivity";
 import { useCurrentDraft } from "~/composables/workouts/useCurrentDraft";
 import { useProgression } from "~/composables/workouts/useProgression";
@@ -12,9 +12,11 @@ const { user } = useUserSession();
 
 const { draft, status: draftStatus, start } = useCurrentDraft();
 const {
-  cells: activityCells,
-  hasActivity,
+  consistency,
   status: activityStatus,
+  saveStatus: activitySaveStatus,
+  saveError: activitySaveError,
+  saveGoal,
   refresh: refreshActivity,
 } = useActivity();
 const {
@@ -53,6 +55,10 @@ async function startWorkout(values: {
   } finally {
     startPending.value = false;
   }
+}
+
+async function updateWeeklyGoal(days: number) {
+  await saveGoal(days);
 }
 
 const shortcuts = computed(() => [
@@ -131,48 +137,29 @@ const shortcuts = computed(() => [
         @retry="refreshProgression()"
       />
 
-      <UCard class="border border-default shadow-none">
-        <div class="space-y-4">
-          <div class="space-y-1">
-            <h2 class="ledger-heading text-xl font-semibold text-highlighted">
-              Activity
-            </h2>
-            <p class="text-sm text-muted">
-              Days with a completed workout over the last 52 weeks.
-            </p>
-          </div>
-          <div
-            v-if="activityStatus === 'error'"
-            class="flex flex-wrap items-center justify-between gap-2"
-            role="alert"
+      <div class="space-y-2">
+        <p
+          v-if="activityStatus === 'error'"
+          class="text-sm text-error"
+          role="alert"
+        >
+          Could not load your training rhythm.
+          <button
+            type="button"
+            class="font-semibold underline underline-offset-2"
+            @click="refreshActivity()"
           >
-            <p class="text-sm text-error">Could not load your activity.</p>
-            <UButton
-              size="sm"
-              color="neutral"
-              variant="outline"
-              @click="refreshActivity()"
-            >
-              Try again
-            </UButton>
-          </div>
-          <p
-            v-else-if="
-              activityStatus === 'idle' || activityStatus === 'pending'
-            "
-            class="text-sm text-muted"
-            role="status"
-          >
-            Loading your activity…
-          </p>
-          <template v-else>
-            <ActivityHeatmap :cells="activityCells" />
-            <p v-if="!hasActivity" class="text-sm text-muted">
-              No completed workouts in the last 52 weeks yet.
-            </p>
-          </template>
-        </div>
-      </UCard>
+            Try again
+          </button>
+        </p>
+        <WeeklyConsistencyCard
+          v-else
+          :consistency="activityStatus === 'success' ? consistency : null"
+          :saving="activitySaveStatus === 'pending'"
+          :error="activitySaveError"
+          @save-goal="updateWeeklyGoal"
+        />
+      </div>
 
       <StartWorkoutModal
         :open="startOpen"

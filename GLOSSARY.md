@@ -13,7 +13,7 @@ A workout that has not been finished. A user can have at most one draft at a tim
 _Avoid_: In-progress workout, pending workout
 
 **Completed workout**:
-A workout the user has finished. Completed workouts appear in history and count toward the heatmap.
+A workout the user has finished. Completed workouts appear in history and count toward weekly consistency.
 _Avoid_: Finished workout, past workout
 
 **Exercise group**:
@@ -56,9 +56,13 @@ _Avoid_: Previous, history, last session
 A calendar day on which the user has at least one completed workout, judged by the workout date rather than when it was finished.
 _Avoid_: Streak day, training day
 
-**Heatmap**:
-A grid of the last 52 weeks, with weeks starting on Monday, showing each day as active (filled) or inactive (empty). Each cell is binary: it does not show how many workouts happened that day.
-_Avoid_: Calendar, activity chart
+**Weekly training goal**:
+The number of days a user aims to complete workouts in a week. The first goal applies immediately; later changes take effect the following Monday.
+_Avoid_: Streak, daily goal
+
+**Weekly consistency chart**:
+Bars showing the number of distinct active days in each of the last six completed weeks and the current week. Each past week keeps the goal that was active then.
+_Avoid_: Heatmap, activity grid
 
 **Rep range**:
 The user's target band of reps per set, from a minimum to a maximum. Applies to every exercise. Defaults to 8 to 12.

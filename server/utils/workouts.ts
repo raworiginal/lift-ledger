@@ -27,7 +27,6 @@ import { localDateSchema } from "../../shared/validation/workouts";
 import type {
   CompletedWorkoutPage,
   LastTime,
-  WorkoutActivity,
   WorkoutDetail,
   WorkoutExerciseGroup,
   WorkoutSet,
@@ -372,7 +371,7 @@ export async function listActiveDays(
   db: WorkoutDb,
   userId: string,
   window: { start: string; end: string },
-): Promise<WorkoutActivity> {
+): Promise<{ activeDates: string[] }> {
   const rows = await db
     .selectDistinct({ workoutDate: workouts.workoutDate })
     .from(workouts)
@@ -387,6 +386,31 @@ export async function listActiveDays(
     .orderBy(asc(workouts.workoutDate));
 
   return { activeDates: rows.map((row) => row.workoutDate) };
+}
+
+export async function listCompletedWorkoutsInWindow(
+  db: WorkoutDb,
+  userId: string,
+  window: { start: string; end: string },
+): Promise<WorkoutSummary[]> {
+  const rows = await db
+    .select(summaryColumns)
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        isNotNull(workouts.completedAt),
+        gte(workouts.workoutDate, window.start),
+        lte(workouts.workoutDate, window.end),
+      ),
+    )
+    .orderBy(
+      asc(workouts.workoutDate),
+      asc(workouts.completedAt),
+      asc(workouts.id),
+    );
+
+  return rows.map(toSummary);
 }
 
 // Sessions are ranked per exercise and unit so the stall rule's last three
