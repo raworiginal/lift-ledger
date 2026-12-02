@@ -1,3 +1,6 @@
+import type { z } from "zod";
+import type { trainingPreferencesSchema } from "../validation/progression";
+
 export type WorkoutStatus = "draft" | "completed";
 export type WorkoutUnit = "kg" | "lb";
 
@@ -64,6 +67,10 @@ export interface ExerciseOption {
   equipment: string | null;
 }
 
+export interface ExercisePickerOption extends ExerciseOption {
+  recent: boolean;
+}
+
 export interface SaveSetInput {
   id: string;
   exerciseId: string;
@@ -73,13 +80,7 @@ export interface SaveSetInput {
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
-export interface TrainingPreferences {
-  repMin: number;
-  repMax: number;
-  unit: WorkoutUnit;
-  weightStep: string; // decimal string, like set weight
-  restTimeSeconds: number;
-}
+export type TrainingPreferences = z.output<typeof trainingPreferencesSchema>;
 
 export type ProgressionStatus = "ready" | "building" | "below" | "stalled";
 
@@ -100,4 +101,5 @@ export interface ExerciseProgression {
 export interface WorkoutProgression {
   preferences: TrainingPreferences;
   items: ExerciseProgression[];
+  focuses: string[];
 }

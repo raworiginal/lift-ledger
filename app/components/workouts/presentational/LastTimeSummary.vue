@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { NextSetSuggestion } from "~~/shared/progression/progression";
 import type { WorkoutSet, WorkoutUnit } from "~~/shared/types/workouts";
 import { formatSetWeight } from "~/utils/format-weight";
 
@@ -6,6 +7,7 @@ defineProps<{
   sets: WorkoutSet[];
   unit: WorkoutUnit;
   assisted?: boolean;
+  suggestion?: NextSetSuggestion | null;
 }>();
 </script>
 
@@ -18,5 +20,10 @@ defineProps<{
         {{ set.reps }}
       </li>
     </ul>
+    <p v-if="suggestion" class="text-highlighted">
+      <span class="font-medium">Set {{ suggestion.setNumber }} — try for:</span>
+      {{ formatSetWeight(suggestion.weight, unit, assisted ?? false) }} ×
+      {{ suggestion.reps }}
+    </p>
   </div>
 </template>

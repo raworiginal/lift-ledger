@@ -65,8 +65,8 @@ function handleDelete() {
       </UFormField>
       <PasswordField
         v-if="hasPassword"
-        v-model:password="deletePassword"
         id="delete-account-password"
+        v-model:password="deletePassword"
         label="Current password"
         name="deletePassword"
         autocomplete="current-password"

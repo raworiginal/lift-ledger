@@ -6,7 +6,7 @@ import type {
   ExerciseProgression,
   TrainingPreferences,
 } from "../../shared/types/workouts";
-import type { RecentExerciseSessionRow } from "./workouts";
+import type { RecentExerciseSessionRow } from "./workout-reporting";
 
 const MAX_ITEMS = 8;
 

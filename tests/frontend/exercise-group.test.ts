@@ -42,6 +42,24 @@ function mountGroup(overrides: Partial<Props> = {}) {
 }
 
 describe("ExerciseGroup", () => {
+  it("shows a suggested target next to the previous session without prefilling it", async () => {
+    const wrapper = await mountGroup({
+      sets: [],
+      lastTime: {
+        workoutId: "previous",
+        workoutDate: "2026-11-20",
+        unit: "lb",
+        sets: [loggedSet],
+      },
+      suggestion: { weight: "100", reps: 6, setNumber: 1 },
+    });
+
+    const summary = wrapper.get(".ledger-reference");
+    expect(summary.text()).toContain("100 lb × 5");
+    expect(summary.text()).toContain("Set 1 — try for: 100 lb × 6");
+    expect(wrapper.get("input").element.value).toBe("");
+  });
+
   it("shows logged sets but hides editing controls without focus", async () => {
     const wrapper = await mountGroup({ focused: false });
 

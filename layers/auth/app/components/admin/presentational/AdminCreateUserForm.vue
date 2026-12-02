@@ -59,14 +59,14 @@ function handleSubmit(event: FormSubmitEvent<CreateAdminUserFormData>) {
     </UFormField>
 
     <PasswordField
-      v-model:password="form.password"
       id="admin-create-user-password"
+      v-model:password="form.password"
       label="Password"
       name="password"
     />
     <PasswordField
-      v-model:password="form.confirmPassword"
       id="admin-create-user-confirm-password"
+      v-model:password="form.confirmPassword"
       label="Confirm password"
       name="confirmPassword"
     />

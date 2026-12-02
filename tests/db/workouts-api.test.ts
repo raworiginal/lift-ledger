@@ -13,9 +13,7 @@ import {
   deleteWorkout,
   getDraft,
   getWorkoutDetail,
-  listActiveDays,
   listCompletedWorkouts,
-  listCompletedWorkoutsInWindow,
   removeExerciseFromWorkout,
   saveSet,
   startDraft,
@@ -24,6 +22,10 @@ import {
   WorkoutError,
   type WorkoutDb,
 } from "../../server/utils/workouts";
+import {
+  listActiveDays,
+  listCompletedWorkoutsInWindow,
+} from "../../server/utils/workout-reporting";
 import {
   createExercise,
   createUser,

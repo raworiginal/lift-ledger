@@ -10,6 +10,11 @@ import { localDateString } from "~/utils/workout-dates";
 import { useTrainingPreferences } from "~/composables/preferences/useTrainingPreferences";
 import { useRestTimer } from "~/composables/workouts/useRestTimer";
 import { DEFAULT_TRAINING_PREFERENCES } from "~~/shared/progression/preferences";
+import { suggestNextSet } from "~~/shared/progression/progression";
+import type {
+  WorkoutExerciseGroup,
+  WorkoutUnit,
+} from "~~/shared/types/workouts";
 import RestTimer from "~/components/workouts/presentational/RestTimer.vue";
 
 const route = useRoute();
@@ -151,6 +156,17 @@ function prefillSourceFor(exerciseId: string) {
   return editor.lastSetFor(exerciseId)?.id ?? null;
 }
 
+function suggestionFor(group: WorkoutExerciseGroup, unit: WorkoutUnit) {
+  const preferences = trainingPreferences.preferences.value;
+  if (!isDraft.value || !group.lastTime || !preferences) return null;
+  return suggestNextSet(
+    { ...group.lastTime, name: group.name },
+    unit,
+    preferences,
+    group.sets.length,
+  );
+}
+
 function focusExercise(exerciseId: string) {
   editor.selectExercise(exerciseId);
 }
@@ -256,6 +272,7 @@ function focusExercise(exerciseId: string) {
           :sets="group.sets"
           :unit="detail.unit"
           :last-time="group.lastTime"
+          :suggestion="suggestionFor(group, detail.unit)"
           :alternatives="group.alternatives"
           :editable="canEdit"
           :focused="!canEdit || focusedExerciseId === group.exerciseId"

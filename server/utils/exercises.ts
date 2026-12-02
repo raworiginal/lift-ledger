@@ -1,4 +1,6 @@
+import { ilike, or } from "drizzle-orm";
 import { z } from "zod";
+import { exercises } from "../db/schema/exercises";
 
 const sourceImagePathSchema = z
   .string()
@@ -148,6 +150,16 @@ export const exerciseListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(24),
   offset: z.coerce.number().int().min(0).max(100_000).default(0),
 });
+
+export function exerciseSearchCondition(search?: string) {
+  if (!search) return undefined;
+  const escapedSearch = search.replace(/[\\%_]/g, "\\$&");
+  const pattern = `%${escapedSearch}%`;
+  return or(
+    ilike(exercises.nameEn, pattern),
+    ilike(exercises.descriptionEn, pattern),
+  );
+}
 
 export const exerciseAlternativesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),

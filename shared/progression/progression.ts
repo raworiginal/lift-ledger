@@ -6,6 +6,7 @@ import type {
   TrainingPreferences,
   WorkoutUnit,
 } from "../types/workouts";
+import { weightInputSchema } from "../validation/workouts";
 import { fromHundredths, toHundredths } from "./weights";
 
 const WINDOW_DAYS = 28;
@@ -14,6 +15,10 @@ const STALL_SESSIONS = 3;
 export interface ProgressionSet {
   weight: string;
   reps: number;
+}
+
+export interface NextSetSuggestion extends ProgressionSet {
+  setNumber: number;
 }
 
 // One completed workout's sets for one exercise. Callers may pass sessions in any order.
@@ -85,6 +90,41 @@ export function suggestedWeight(
   if (!isAssistedExercise(session.name)) return fromHundredths(next);
   if (current >= 0) return null;
   return fromHundredths(Math.min(next, 0));
+}
+
+export function suggestNextSet(
+  session: Pick<ExerciseSession, "name" | "unit" | "sets">,
+  workoutUnit: WorkoutUnit,
+  preferences: TrainingPreferences,
+  setIndex = 0,
+): NextSetSuggestion | null {
+  if (
+    session.unit !== workoutUnit ||
+    setIndex < 0 ||
+    setIndex >= session.sets.length
+  ) {
+    return null;
+  }
+
+  const target = session.sets[setIndex];
+  if (!target) return null;
+
+  if (!allSetsReach(session.sets, preferences.repMax)) {
+    return {
+      weight: target.weight,
+      reps: Math.min(target.reps + 1, preferences.repMax),
+      setNumber: setIndex + 1,
+    };
+  }
+
+  const weight = suggestedWeight(
+    { name: session.name, unit: session.unit, sets: [target] },
+    preferences,
+  );
+  if (weight === null || !weightInputSchema.safeParse(weight).success) {
+    return null;
+  }
+  return { weight, reps: preferences.repMin, setNumber: setIndex + 1 };
 }
 
 export function buildExerciseProgression(

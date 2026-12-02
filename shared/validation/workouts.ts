@@ -101,7 +101,10 @@ export const expectedStatusQuerySchema = z.object({
 
 export const activityQuerySchema = z.object({
   today: localDateSchema,
-  routineId: z.uuid().optional(),
+});
+
+export const progressionQuerySchema = activityQuerySchema.extend({
+  focus: focusSchema.optional(),
 });
 
 export const weeklyTrainingGoalSchema = z.object({

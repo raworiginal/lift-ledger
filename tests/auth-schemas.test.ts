@@ -10,6 +10,29 @@ import {
   createAdminUserSchema,
   listAdminUserProvidersSchema,
 } from "../layers/auth/shared/auth/schemas/admin";
+import {
+  revokeSessionRequestSchema,
+  unlinkAccountRequestSchema,
+} from "../layers/auth/shared/auth/schemas/account";
+
+test("account request schemas trim identifiers and reject blank values", () => {
+  assert.deepEqual(
+    unlinkAccountRequestSchema.safeParse({ accountId: " account-1 " }),
+    { success: true, data: { accountId: "account-1" } },
+  );
+  assert.deepEqual(
+    revokeSessionRequestSchema.safeParse({ sessionId: " session-1 " }),
+    { success: true, data: { sessionId: "session-1" } },
+  );
+  assert.equal(
+    unlinkAccountRequestSchema.safeParse({ accountId: " " }).success,
+    false,
+  );
+  assert.equal(
+    revokeSessionRequestSchema.safeParse({ sessionId: null }).success,
+    false,
+  );
+});
 
 test("registration accepts valid data and trims the name", () => {
   const result = registerSchema.safeParse({

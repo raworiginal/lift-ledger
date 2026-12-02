@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { NextSetSuggestion } from "~~/shared/progression/progression";
 import type {
   ExerciseOption,
   LastTime,
@@ -18,6 +19,7 @@ const props = defineProps<{
   sets: WorkoutSet[];
   unit: WorkoutUnit;
   lastTime: LastTime | null;
+  suggestion?: NextSetSuggestion | null;
   alternatives?: ExerciseOption[];
   editable: boolean;
   disabled?: boolean;
@@ -169,6 +171,7 @@ function formatCompactSetWeight(weight: string) {
           :sets="lastTime.sets"
           :unit="lastTime.unit"
           :assisted="assisted"
+          :suggestion="suggestion"
         />
         <SetEntryForm
           v-if="editable"

@@ -13,6 +13,7 @@ const props = withDefaults(
     autocomplete?: string;
   }>(),
   {
+    error: undefined,
     id: "password",
     label: "Password",
     name: "password",

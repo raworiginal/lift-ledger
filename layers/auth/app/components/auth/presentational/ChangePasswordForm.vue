@@ -35,21 +35,21 @@ function handleSubmit(event: FormSubmitEvent<ChangePasswordFormData>) {
         {{ authError }}
       </p>
       <PasswordField
-        v-model:password="form.currentPassword"
         id="current-password"
+        v-model:password="form.currentPassword"
         label="Current password"
         name="currentPassword"
         autocomplete="current-password"
       />
       <PasswordField
-        v-model:password="form.newPassword"
         id="new-password"
+        v-model:password="form.newPassword"
         label="New password"
         name="newPassword"
       />
       <PasswordField
-        v-model:password="form.confirmPassword"
         id="confirm-new-password"
+        v-model:password="form.confirmPassword"
         label="Confirm new password"
         name="confirmPassword"
       />

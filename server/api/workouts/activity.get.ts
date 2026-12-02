@@ -10,7 +10,7 @@ import { listWeeklyTrainingGoals } from "../../utils/weekly-training-goals";
 import {
   listActiveDays,
   listCompletedWorkoutsInWindow,
-} from "../../utils/workouts";
+} from "../../utils/workout-reporting";
 
 export default defineEventHandler(async (event) => {
   const userId = await authorizeWorkoutRequest(event);

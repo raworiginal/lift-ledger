@@ -5,7 +5,6 @@ import type {
   ExerciseProgression,
   TrainingPreferences,
 } from "~~/shared/types/workouts";
-import type { Routine } from "~~/shared/types/routines";
 import type { TabsItem } from "@nuxt/ui";
 import { formatWeightOneDecimal } from "~/utils/format-weight";
 
@@ -13,25 +12,34 @@ const props = defineProps<{
   items: ExerciseProgression[];
   preferences: TrainingPreferences | null;
   status: AsyncStatus;
-  routines: Routine[];
-  activeTab: string;
+  focuses: string[];
+  activeFocus: string | null;
 }>();
 
 const emit = defineEmits<{
   retry: [];
-  "update:activeTab": [value: string];
+  "update:activeFocus": [value: string | null];
 }>();
 
 const readyCount = computed(
   () => props.items.filter((item) => item.status === "ready").length,
 );
+const focusPrefix = "focus:";
 const tabs = computed<TabsItem[]>(() => [
   { label: "Recent", value: "recent" },
-  ...props.routines.map((routine) => ({
-    label: routine.title,
-    value: routine.id,
+  ...props.focuses.map((focus) => ({
+    label: focus,
+    value: `${focusPrefix}${focus}`,
   })),
 ]);
+
+function selectTab(value: string | number) {
+  const tab = String(value);
+  emit(
+    "update:activeFocus",
+    tab.startsWith(focusPrefix) ? tab.slice(focusPrefix.length) : null,
+  );
+}
 </script>
 
 <template>
@@ -60,10 +68,13 @@ const tabs = computed<TabsItem[]>(() => [
 
       <UTabs
         :items="tabs"
-        :model-value="activeTab"
+        :model-value="
+          activeFocus === null ? 'recent' : `${focusPrefix}${activeFocus}`
+        "
         :content="false"
-        class="w-full"
-        @update:model-value="emit('update:activeTab', String($event))"
+        class="w-full items-start overflow-x-auto"
+        :ui="{ list: 'w-max min-w-full', trigger: 'shrink-0' }"
+        @update:model-value="selectTab"
       />
 
       <div
@@ -89,13 +100,25 @@ const tabs = computed<TabsItem[]>(() => [
         Loading your progression…
       </p>
       <template v-else>
-        <ul v-if="items.length > 0" class="divide-y divide-default">
-          <ProgressionRow
-            v-for="item in items"
-            :key="item.exerciseId"
-            :item="item"
-          />
-        </ul>
+        <div
+          v-if="items.length > 0"
+          :key="activeFocus ?? ''"
+          class="max-h-96 overflow-y-auto"
+          role="region"
+          aria-label="Exercise progression"
+          tabindex="0"
+        >
+          <ul class="divide-y divide-default">
+            <ProgressionRow
+              v-for="item in items"
+              :key="item.exerciseId"
+              :item="item"
+            />
+          </ul>
+        </div>
+        <p v-else-if="activeFocus" class="text-sm text-muted">
+          No exercises trained for this focus in the last 28 days.
+        </p>
         <p v-else class="text-sm text-muted">
           No exercises trained in the last 28 days. Finish a workout to see your
           progression here.

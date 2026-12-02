@@ -1,20 +1,13 @@
-import type { ExerciseOption } from "~~/shared/types/workouts";
+import type { ExercisePickerOption } from "~~/shared/types/workouts";
 import type { AsyncStatus } from "./useCurrentDraft";
 
-interface ExerciseListItem {
-  id: string;
-  nameEn: string;
-  equipment: string | null;
-}
-
 const DEBOUNCE_MS = 200;
-const RESULT_LIMIT = 30;
 
 export function useExerciseSearch() {
   const requestFetch = useRequestFetch();
-  const query = ref("");
-  const results = ref<ExerciseOption[]>([]);
-  const status = ref<AsyncStatus>("idle");
+  const query = shallowRef("");
+  const results = shallowRef<ExercisePickerOption[]>([]);
+  const status = shallowRef<AsyncStatus>("idle");
   let timer: ReturnType<typeof setTimeout> | undefined;
   let controller: AbortController | null = null;
 
@@ -25,24 +18,19 @@ export function useExerciseSearch() {
   }
 
   async function run(term: string) {
-    controller?.abort();
     const current = new AbortController();
     controller = current;
     status.value = "pending";
     try {
-      const page = await requestFetch<{ items: ExerciseListItem[] }>(
-        "/api/exercises",
+      const page = await requestFetch<{ items: ExercisePickerOption[] }>(
+        "/api/exercises/picker",
         {
-          query: { search: term.trim() || undefined, limit: RESULT_LIMIT },
+          query: { search: term.trim() || undefined },
           signal: current.signal,
         },
       );
       if (current.signal.aborted) return;
-      results.value = page.items.map((item) => ({
-        id: item.id,
-        name: item.nameEn,
-        equipment: item.equipment,
-      }));
+      results.value = page.items;
       status.value = "success";
     } catch {
       if (current.signal.aborted) return;
@@ -53,17 +41,18 @@ export function useExerciseSearch() {
 
   function search(term: string) {
     query.value = term;
-    clearTimeout(timer);
+    cancel();
     status.value = "pending";
-    timer = setTimeout(() => void run(term), DEBOUNCE_MS);
+    if (term.trim()) timer = setTimeout(() => void run(term), DEBOUNCE_MS);
+    else void run(term);
   }
 
   function retry() {
-    clearTimeout(timer);
+    cancel();
     void run(query.value);
   }
 
   onScopeDispose(cancel);
 
-  return { query, results, status, search, retry, cancel };
+  return { results, status, search, retry, cancel };
 }

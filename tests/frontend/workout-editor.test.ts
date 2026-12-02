@@ -362,19 +362,25 @@ describe("useExerciseSearch", () => {
 
   it("shows loading while debouncing, then results", async () => {
     const search = await mountSearch();
+    const option = {
+      id: "e1",
+      name: "Bench press",
+      equipment: "barbell",
+      recent: true,
+    };
     search.search("ben");
     expect(search.status.value).toBe("pending");
     expect(api).not.toHaveBeenCalled();
 
-    api.mockResolvedValue({
-      items: [{ id: "e1", nameEn: "Bench press", equipment: "barbell" }],
-    });
+    api.mockResolvedValue({ items: [option] });
     await vi.advanceTimersByTimeAsync(200);
     await flushPromises();
     expect(search.status.value).toBe("success");
-    expect(search.results.value).toEqual([
-      { id: "e1", name: "Bench press", equipment: "barbell" },
-    ]);
+    expect(api).toHaveBeenCalledWith(
+      "/api/exercises/picker",
+      expect.objectContaining({ query: { search: "ben" } }),
+    );
+    expect(search.results.value).toEqual([option]);
   });
 
   it("separates a failed search from an empty result and recovers on retry", async () => {
