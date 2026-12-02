@@ -117,4 +117,42 @@ describe("ProgressionRow", () => {
 
     expect(wrapper.text()).toContain("No progress in 3 sessions.");
   });
+
+  it("shows the workout trend when requested", async () => {
+    const wrapper = await mountRow({
+      weightHistory: [
+        { date: "2026-11-10", weight: "80.00", reps: [8, 8, 7] },
+        { date: "2026-11-20", weight: "85.00", reps: [10, 9, 8] },
+      ],
+    });
+
+    expect(
+      wrapper.find('[aria-controls="progression-trend-ex-1"]').exists(),
+    ).toBe(true);
+    expect(wrapper.text()).not.toContain("Weight over time");
+
+    await wrapper.get("button").trigger("click");
+
+    expect(wrapper.text()).toContain("Weight over time");
+    expect(wrapper.text()).toContain("85.0 lb · 10 / 9 / 8 reps");
+    expect(wrapper.text()).toContain("From 80.0 lb to 85.0 lb");
+    expect(wrapper.findAll("svg polyline")).toHaveLength(1);
+  });
+
+  it("explains when there is only one workout in the history", async () => {
+    const wrapper = await mountRow({
+      weightHistory: [{ date: "2026-11-20", weight: "80.00", reps: [8, 8, 7] }],
+    });
+
+    await wrapper.get("button").trigger("click");
+
+    expect(wrapper.get('[role="group"]').attributes("aria-label")).toContain(
+      "One workout recorded in the last 28 days.",
+    );
+    expect(wrapper.text()).toContain("Only one workout in this 28-day period.");
+    expect(wrapper.text()).toContain(
+      "Log another workout to see how this lift",
+    );
+    expect(wrapper.findAll("svg polyline")).toHaveLength(0);
+  });
 });

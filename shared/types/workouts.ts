@@ -95,7 +95,7 @@ export interface ExerciseProgression {
   progress: number; // 0..1
   status: ProgressionStatus;
   suggestedWeight: string | null;
-  weightHistory: { date: string; weight: string }[];
+  weightHistory: { date: string; weight: string; reps: number[] }[];
 }
 
 export interface WorkoutProgression {

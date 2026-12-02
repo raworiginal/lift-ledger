@@ -160,10 +160,14 @@ export function buildExerciseProgression(
     ),
     status: progressionStatus(sessions, preferences),
     suggestedWeight: suggestedWeight(latest, preferences),
-    weightHistory: history.map((session) => ({
-      date: session.date,
-      weight: summarizeSession(session.sets).workingWeight,
-    })),
+    weightHistory: history.map((session) => {
+      const sessionSummary = summarizeSession(session.sets);
+      return {
+        date: session.date,
+        weight: sessionSummary.workingWeight,
+        reps: sessionSummary.reps,
+      };
+    }),
   };
 }
 

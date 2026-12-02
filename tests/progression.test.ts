@@ -382,7 +382,7 @@ test("progression keeps same-unit history in the window, oldest first", () => {
   assert.equal(progression.lastDate, "2026-11-24");
   assert.equal(progression.suggestedWeight, "90.00");
   assert.deepEqual(progression.weightHistory, [
-    { date: "2026-11-10", weight: "82.50" },
-    { date: "2026-11-24", weight: "85.00" },
+    { date: "2026-11-10", weight: "82.50", reps: [10, 10, 10] },
+    { date: "2026-11-24", weight: "85.00", reps: [12, 12, 12] },
   ]);
 });
