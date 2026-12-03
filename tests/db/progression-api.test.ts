@@ -227,7 +227,7 @@ test("focus progression uses only sessions with that focus, even for the same li
   );
   assert.equal(item?.workingWeight, "100.00");
   assert.deepEqual(item?.weightHistory, [
-    { date: "2026-11-15", weight: "100.00" },
+    { date: "2026-11-15", weight: "100.00", reps: [10] },
   ]);
 });
 
