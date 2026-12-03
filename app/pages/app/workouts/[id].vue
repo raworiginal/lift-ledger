@@ -272,6 +272,7 @@ function focusExercise(exerciseId: string) {
           :sets="group.sets"
           :unit="detail.unit"
           :last-time="group.lastTime"
+          :related-lift="group.relatedLift"
           :suggestion="suggestionFor(group, detail.unit)"
           :alternatives="group.alternatives"
           :editable="canEdit"

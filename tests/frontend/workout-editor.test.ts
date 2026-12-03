@@ -78,6 +78,7 @@ function workout(overrides: Partial<WorkoutDetail> = {}): WorkoutDetail {
         position: 1,
         sets: [],
         lastTime: null,
+        relatedLift: null,
       },
       {
         exerciseId: "ex-b",
@@ -85,6 +86,7 @@ function workout(overrides: Partial<WorkoutDetail> = {}): WorkoutDetail {
         position: 2,
         sets: [],
         lastTime: null,
+        relatedLift: null,
       },
     ],
     ...overrides,
@@ -238,6 +240,7 @@ describe("useWorkoutEditor", () => {
               },
             ],
             lastTime: null,
+            relatedLift: null,
           },
         ],
       }),

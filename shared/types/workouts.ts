@@ -35,6 +35,16 @@ export interface LastTime {
   sets: WorkoutSet[];
 }
 
+export interface RelatedLift {
+  exerciseId: string;
+  exerciseName: string;
+  assisted: boolean;
+  workoutId: string;
+  workoutDate: string;
+  unit: WorkoutUnit;
+  sets: WorkoutSet[];
+}
+
 export interface WorkoutExerciseGroup {
   exerciseId: string;
   name: string;
@@ -44,6 +54,7 @@ export interface WorkoutExerciseGroup {
   alternatives: ExerciseOption[];
   sets: WorkoutSet[];
   lastTime: LastTime | null;
+  relatedLift: RelatedLift | null;
 }
 
 export interface WorkoutActivity {

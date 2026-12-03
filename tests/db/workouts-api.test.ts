@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import type postgres from "postgres";
 import { consistencyWindow } from "../../shared/activity/consistency";
 import { addDays, heatmapWindow } from "../../shared/activity/heatmap";
+import { exercises } from "../../server/db/schema/exercises";
 import { workouts, workoutSets } from "../../server/db/schema/workouts";
 import {
   addExerciseToWorkout,
@@ -653,6 +654,105 @@ test("last time is null when no earlier completed workout has the exercise", asy
     expectedStatus: "draft",
   });
   assert.equal(added.exercise.lastTime, null);
+});
+
+test("a recent related lift is included when the exact exercise is stale", async () => {
+  const userId = await newUser();
+  const targetExerciseId = await createExercise(db, "Machine Chest Press");
+  const relatedExerciseId = await createExercise(db, "Barbell Bench Press");
+  exerciseIds.push(targetExerciseId, relatedExerciseId);
+  await db
+    .update(exercises)
+    .set({ variationGroup: "chest-press" })
+    .where(eq(exercises.id, targetExerciseId));
+  await db
+    .update(exercises)
+    .set({ variationGroup: "chest-press" })
+    .where(eq(exercises.id, relatedExerciseId));
+
+  const oldExactWorkout = await finishedWorkout(
+    userId,
+    "2026-04-01",
+    targetExerciseId,
+    [{ weight: "80", reps: "8" }],
+  );
+  const recentRelatedWorkout = await finishedWorkout(
+    userId,
+    "2026-06-20",
+    relatedExerciseId,
+    [{ weight: "135", reps: "8" }],
+  );
+  const draft = await startWorkout(userId, "2026-07-01");
+  await addExerciseToWorkout(db, userId, draft.id, {
+    exerciseId: targetExerciseId,
+    expectedStatus: "draft",
+  });
+
+  const group = groupFor(
+    await getWorkoutDetail(db, userId, draft.id),
+    targetExerciseId,
+  );
+  assert.equal(group?.lastTime?.workoutId, oldExactWorkout);
+  assert.equal(group?.relatedLift?.exerciseId, relatedExerciseId);
+  assert.equal(group?.relatedLift?.exerciseName, "Barbell Bench Press");
+  assert.equal(group?.relatedLift?.workoutId, recentRelatedWorkout);
+  assert.equal(group?.relatedLift?.workoutDate, "2026-06-20");
+  assert.deepEqual(
+    group?.relatedLift?.sets.map((set) => [set.weight, set.reps]),
+    [["135.00", 8]],
+  );
+});
+
+test("a recent exact lift suppresses related references and stale related lifts are hidden", async () => {
+  const userId = await newUser();
+  const targetExerciseId = await createExercise(db, "Machine Chest Press");
+  const relatedExerciseId = await createExercise(db, "Barbell Bench Press");
+  exerciseIds.push(targetExerciseId, relatedExerciseId);
+  await db
+    .update(exercises)
+    .set({ variationGroup: "chest-press" })
+    .where(eq(exercises.id, targetExerciseId));
+  await db
+    .update(exercises)
+    .set({ variationGroup: "chest-press" })
+    .where(eq(exercises.id, relatedExerciseId));
+
+  await finishedWorkout(userId, "2026-06-01", relatedExerciseId, [
+    { weight: "135", reps: "8" },
+  ]);
+  await finishedWorkout(userId, "2026-06-25", targetExerciseId, [
+    { weight: "80", reps: "8" },
+  ]);
+
+  const draftWithRecentExact = await startWorkout(userId, "2026-07-01");
+  await addExerciseToWorkout(db, userId, draftWithRecentExact.id, {
+    exerciseId: targetExerciseId,
+    expectedStatus: "draft",
+  });
+  const exactGroup = groupFor(
+    await getWorkoutDetail(db, userId, draftWithRecentExact.id),
+    targetExerciseId,
+  );
+  assert.ok(exactGroup?.lastTime);
+  assert.equal(exactGroup?.relatedLift, null);
+
+  const staleRelatedUser = await newUser();
+  await finishedWorkout(staleRelatedUser, "2026-04-01", relatedExerciseId, [
+    { weight: "135", reps: "8" },
+  ]);
+  const draftWithStaleRelated = await startWorkout(
+    staleRelatedUser,
+    "2026-07-01",
+  );
+  await addExerciseToWorkout(db, staleRelatedUser, draftWithStaleRelated.id, {
+    exerciseId: targetExerciseId,
+    expectedStatus: "draft",
+  });
+  const staleGroup = groupFor(
+    await getWorkoutDetail(db, staleRelatedUser, draftWithStaleRelated.id),
+    targetExerciseId,
+  );
+  assert.equal(staleGroup?.relatedLift, null);
 });
 
 test("adding an exercise returns its last time with the group", async () => {
