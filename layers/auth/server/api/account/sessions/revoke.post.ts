@@ -1,5 +1,6 @@
 import { assertSameOriginAdminRequest as assertSameOriginJsonRequest } from "#layers/auth/server/utils/admin-request";
 import { enforceCustomApiRateLimit } from "#server/utils/custom-api-rate-limit";
+import { revokeSessionRequestSchema } from "#shared/auth/schemas/account";
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, "cache-control", "no-store");
@@ -7,17 +8,15 @@ export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event);
   await enforceCustomApiRateLimit(event, user.id, "account");
 
-  const body: unknown = await readBody(event);
-  const sessionId =
-    typeof body === "object" && body !== null && "sessionId" in body
-      ? body.sessionId
-      : undefined;
-  if (typeof sessionId !== "string" || sessionId.length === 0) {
+  const parsed = revokeSessionRequestSchema.safeParse(await readBody(event));
+  if (!parsed.success) {
     throw createError({
       statusCode: 400,
-      statusMessage: "A session is required.",
+      statusMessage:
+        parsed.error.issues[0]?.message ?? "A session is required.",
     });
   }
+  const { sessionId } = parsed.data;
 
   const headers = new Headers();
   for (const [name, value] of Object.entries(getRequestHeaders(event))) {

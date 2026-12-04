@@ -24,25 +24,30 @@ export function useWorkoutHistory() {
     { default: () => null },
   );
 
-  const pages = ref<CompletedWorkoutPage[]>([]);
+  const subsequentPages = ref<CompletedWorkoutPage[]>([]);
   const loadingMore = ref(false);
   const loadMoreFailed = ref(false);
   let generation = 0;
 
   watch(
     firstPage,
-    (page) => {
-      if (!page) return;
+    () => {
       generation++;
-      pages.value = [page];
+      subsequentPages.value = [];
     },
     { flush: "sync" },
   );
 
-  const items = computed<WorkoutSummary[]>(() =>
-    pages.value.flatMap((page) => page.items),
-  );
-  const nextCursor = computed(() => pages.value.at(-1)?.nextCursor ?? null);
+  const items = computed<WorkoutSummary[]>(() => [
+    ...(firstPage.value?.items ?? []),
+    ...subsequentPages.value.flatMap((page) => page.items),
+  ]);
+  const nextCursor = computed(() => {
+    const lastPage = subsequentPages.value.at(-1);
+    return lastPage
+      ? lastPage.nextCursor
+      : (firstPage.value?.nextCursor ?? null);
+  });
   const hasMore = computed(() => nextCursor.value !== null);
   const status = computed<AsyncStatus>(() => {
     if (firstStatus.value === "pending" || loadingMore.value) return "pending";
@@ -60,7 +65,7 @@ export function useWorkoutHistory() {
     try {
       const page = await fetchPage(cursor);
       if (requestGeneration !== generation) return;
-      pages.value = [...pages.value, page];
+      subsequentPages.value = [...subsequentPages.value, page];
     } catch {
       if (requestGeneration !== generation) return;
       loadMoreFailed.value = true;
@@ -71,6 +76,8 @@ export function useWorkoutHistory() {
 
   function refresh() {
     loadMoreFailed.value = false;
+    generation++;
+    subsequentPages.value = [];
     return refreshFirstPage();
   }
 

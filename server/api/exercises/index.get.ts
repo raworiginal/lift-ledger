@@ -1,19 +1,10 @@
-import {
-  and,
-  asc,
-  count,
-  eq,
-  exists,
-  ilike,
-  inArray,
-  or,
-  type SQL,
-} from "drizzle-orm";
+import { and, asc, count, eq, exists, inArray, type SQL } from "drizzle-orm";
 import { db } from "@nuxthub/db";
 import { exerciseMuscles, exercises, muscles } from "../../db/schema/exercises";
 import {
   exerciseBodyPartValues,
   exerciseListQuerySchema,
+  exerciseSearchCondition,
 } from "../../utils/exercises";
 
 export default defineEventHandler(async (event) => {
@@ -30,16 +21,6 @@ export default defineEventHandler(async (event) => {
 
   const filters = parsedQuery.data;
   const conditions: SQL[] = [];
-
-  if (filters.search) {
-    const escapedSearch = filters.search.replace(/[\\%_]/g, "\\$&");
-    const searchPattern = `%${escapedSearch}%`;
-    const searchCondition = or(
-      ilike(exercises.nameEn, searchPattern),
-      ilike(exercises.descriptionEn, searchPattern),
-    );
-    if (searchCondition) conditions.push(searchCondition);
-  }
 
   if (filters.bodyPart) {
     conditions.push(
@@ -79,7 +60,7 @@ export default defineEventHandler(async (event) => {
     );
   }
 
-  const where = and(...conditions);
+  const where = and(exerciseSearchCondition(filters.search), ...conditions);
   const [items, totals] = await Promise.all([
     db
       .select({

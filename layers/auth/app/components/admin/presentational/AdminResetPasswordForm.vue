@@ -37,14 +37,14 @@ function handleSubmit(event: FormSubmitEvent<ResetAdminUserPasswordFormData>) {
       {{ props.error }}
     </p>
     <PasswordField
-      v-model:password="form.newPassword"
       id="admin-reset-password-new"
+      v-model:password="form.newPassword"
       label="New password"
       name="newPassword"
     />
     <PasswordField
-      v-model:password="form.confirmPassword"
       id="admin-reset-password-confirm"
+      v-model:password="form.confirmPassword"
       label="Confirm password"
       name="confirmPassword"
     />

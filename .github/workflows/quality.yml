@@ -10,6 +10,22 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lift_ledger
+          POSTGRES_PASSWORD: lift_ledger
+          POSTGRES_DB: lift_ledger_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lift_ledger -d lift_ledger_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgres://lift_ledger:lift_ledger@localhost:5432/lift_ledger_test
     steps:
       - uses: actions/checkout@v4
 
@@ -26,4 +42,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:frontend
+      - run: pnpm test:db
       - run: pnpm build

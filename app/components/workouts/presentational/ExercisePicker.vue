@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { ExerciseOption } from "~~/shared/types/workouts";
+import type { ExercisePickerOption } from "~~/shared/types/workouts";
 import type { AsyncStatus } from "~/composables/workouts/useCurrentDraft";
 
-defineProps<{
+const props = defineProps<{
   open: boolean;
   query: string;
-  results: ExerciseOption[];
+  results: ExercisePickerOption[];
   status: AsyncStatus;
 }>();
 
@@ -15,13 +15,26 @@ const emit = defineEmits<{
   select: [exerciseId: string];
   retry: [];
 }>();
+
+const groups = computed(() =>
+  [
+    {
+      label: "Recent exercises",
+      items: props.results.filter((exercise) => exercise.recent),
+    },
+    {
+      label: "Exercise catalog",
+      items: props.results.filter((exercise) => !exercise.recent),
+    },
+  ].filter((group) => group.items.length),
+);
 </script>
 
 <template>
   <UModal
     :open="open"
     title="Add an exercise"
-    description="Search the catalog and choose an exercise."
+    description="Choose a recent exercise or search the catalog."
     @update:open="emit('update:open', $event)"
   >
     <template #body>
@@ -62,27 +75,34 @@ const emit = defineEmits<{
         >
           No exercises match that search.
         </p>
-        <ul
+        <div
           v-else-if="results.length"
-          class="max-h-96 space-y-1 overflow-y-auto"
+          class="max-h-96 space-y-3 overflow-y-auto"
         >
-          <li v-for="exercise in results" :key="exercise.id">
-            <UButton
-              block
-              color="neutral"
-              variant="ghost"
-              class="justify-start"
-              @click="emit('select', exercise.id)"
-            >
-              <span class="flex flex-col items-start text-left">
-                <span class="text-highlighted">{{ exercise.name }}</span>
-                <span v-if="exercise.equipment" class="text-xs text-muted">
-                  {{ exercise.equipment.replaceAll("_", " ") }}
-                </span>
-              </span>
-            </UButton>
-          </li>
-        </ul>
+          <div v-for="group in groups" :key="group.label">
+            <h3 class="px-2 text-sm font-medium text-muted">
+              {{ group.label }}
+            </h3>
+            <ul class="space-y-1" :aria-label="group.label">
+              <li v-for="exercise in group.items" :key="exercise.id">
+                <UButton
+                  block
+                  color="neutral"
+                  variant="ghost"
+                  class="justify-start"
+                  @click="emit('select', exercise.id)"
+                >
+                  <span class="flex flex-col items-start text-left">
+                    <span class="text-highlighted">{{ exercise.name }}</span>
+                    <span v-if="exercise.equipment" class="text-xs text-muted">
+                      {{ exercise.equipment.replaceAll("_", " ") }}
+                    </span>
+                  </span>
+                </UButton>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
     </template>
   </UModal>

@@ -1,3 +1,6 @@
+import type { z } from "zod";
+import type { trainingPreferencesSchema } from "../validation/progression";
+
 export type WorkoutStatus = "draft" | "completed";
 export type WorkoutUnit = "kg" | "lb";
 
@@ -32,6 +35,16 @@ export interface LastTime {
   sets: WorkoutSet[];
 }
 
+export interface RelatedLift {
+  exerciseId: string;
+  exerciseName: string;
+  assisted: boolean;
+  workoutId: string;
+  workoutDate: string;
+  unit: WorkoutUnit;
+  sets: WorkoutSet[];
+}
+
 export interface WorkoutExerciseGroup {
   exerciseId: string;
   name: string;
@@ -41,6 +54,7 @@ export interface WorkoutExerciseGroup {
   alternatives: ExerciseOption[];
   sets: WorkoutSet[];
   lastTime: LastTime | null;
+  relatedLift: RelatedLift | null;
 }
 
 export interface WorkoutActivity {
@@ -64,6 +78,10 @@ export interface ExerciseOption {
   equipment: string | null;
 }
 
+export interface ExercisePickerOption extends ExerciseOption {
+  recent: boolean;
+}
+
 export interface SaveSetInput {
   id: string;
   exerciseId: string;
@@ -73,13 +91,7 @@ export interface SaveSetInput {
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
-export interface TrainingPreferences {
-  repMin: number;
-  repMax: number;
-  unit: WorkoutUnit;
-  weightStep: string; // decimal string, like set weight
-  restTimeSeconds: number;
-}
+export type TrainingPreferences = z.output<typeof trainingPreferencesSchema>;
 
 export type ProgressionStatus = "ready" | "building" | "below" | "stalled";
 
@@ -94,10 +106,11 @@ export interface ExerciseProgression {
   progress: number; // 0..1
   status: ProgressionStatus;
   suggestedWeight: string | null;
-  weightHistory: { date: string; weight: string }[];
+  weightHistory: { date: string; weight: string; reps: number[] }[];
 }
 
 export interface WorkoutProgression {
   preferences: TrainingPreferences;
   items: ExerciseProgression[];
+  focuses: string[];
 }

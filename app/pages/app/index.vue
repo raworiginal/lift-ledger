@@ -8,8 +8,6 @@ import { useProgression } from "~/composables/workouts/useProgression";
 import { useRoutines } from "~/composables/workouts/useRoutines";
 import { formatWorkoutDate, localDateString } from "~/utils/workout-dates";
 import { readApiError } from "~/utils/workout-errors";
-import type { ExerciseProgression } from "~~/shared/types/workouts";
-import type { AsyncStatus } from "~/composables/workouts/useCurrentDraft";
 
 const { user } = useUserSession();
 
@@ -23,18 +21,14 @@ const {
   refresh: refreshActivity,
 } = useActivity();
 const {
+  activeFocus,
+  focuses,
   preferences,
   items: progressionItems,
   status: progressionStatus,
   refresh: refreshProgression,
 } = useProgression();
 const { items: routines, refresh: refreshRoutines } = useRoutines();
-const progressionTab = ref("recent");
-const routineProgression = shallowRef<Record<string, ExerciseProgression[]>>(
-  {},
-);
-const routineProgressionStatus = shallowRef<Record<string, AsyncStatus>>({});
-const routineProgressionRequests = new Map<string, AbortController>();
 const startOpen = ref(false);
 const startPending = ref(false);
 const startError = ref<string | undefined>();
@@ -68,84 +62,6 @@ async function startWorkout(values: {
     startPending.value = false;
   }
 }
-
-const displayedProgressionItems = computed(() =>
-  progressionTab.value === "recent"
-    ? progressionItems.value
-    : (routineProgression.value[progressionTab.value] ?? []),
-);
-const displayedProgressionStatus = computed<AsyncStatus>(() =>
-  progressionTab.value === "recent"
-    ? progressionStatus.value
-    : (routineProgressionStatus.value[progressionTab.value] ?? "idle"),
-);
-
-watch(progressionTab, (routineId) => {
-  if (routineId === "recent" || routineProgression.value[routineId]) return;
-  const controller = new AbortController();
-  routineProgressionRequests.get(routineId)?.abort();
-  routineProgressionRequests.set(routineId, controller);
-  routineProgressionStatus.value = {
-    ...routineProgressionStatus.value,
-    [routineId]: "pending",
-  };
-  requestRoutineProgression(routineId, controller);
-});
-
-async function requestRoutineProgression(
-  routineId: string,
-  controller: AbortController,
-) {
-  try {
-    const result = await $fetch<{ items: ExerciseProgression[] }>(
-      "/api/workouts/progression",
-      {
-        query: { today: localDateString(), routineId },
-        signal: controller.signal,
-      },
-    );
-    if (controller.signal.aborted) return;
-    routineProgression.value = {
-      ...routineProgression.value,
-      [routineId]: result.items,
-    };
-    routineProgressionStatus.value = {
-      ...routineProgressionStatus.value,
-      [routineId]: "success",
-    };
-  } catch {
-    if (controller.signal.aborted) return;
-    routineProgressionStatus.value = {
-      ...routineProgressionStatus.value,
-      [routineId]: "error",
-    };
-  } finally {
-    if (routineProgressionRequests.get(routineId) === controller) {
-      routineProgressionRequests.delete(routineId);
-    }
-  }
-}
-
-function retrySelectedProgression() {
-  if (progressionTab.value === "recent") {
-    void refreshProgression();
-    return;
-  }
-  const controller = new AbortController();
-  routineProgressionRequests.set(progressionTab.value, controller);
-  routineProgressionStatus.value = {
-    ...routineProgressionStatus.value,
-    [progressionTab.value]: "pending",
-  };
-  void requestRoutineProgression(progressionTab.value, controller);
-}
-
-onScopeDispose(() => {
-  for (const controller of routineProgressionRequests.values()) {
-    controller.abort();
-  }
-  routineProgressionRequests.clear();
-});
 
 async function updateWeeklyGoal(days: number) {
   await saveGoal(days);
@@ -221,13 +137,12 @@ const shortcuts = computed(() => [
       </UCard>
 
       <ProgressionCard
-        :items="displayedProgressionItems"
+        v-model:active-focus="activeFocus"
+        :items="progressionItems"
         :preferences="preferences"
-        :status="displayedProgressionStatus"
-        :routines="routines"
-        :active-tab="progressionTab"
-        @update:active-tab="progressionTab = $event"
-        @retry="retrySelectedProgression"
+        :status="progressionStatus"
+        :focuses="focuses"
+        @retry="refreshProgression"
       />
 
       <div class="space-y-2">

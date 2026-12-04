@@ -30,6 +30,7 @@ function mountGroup(overrides: Partial<Props> = {}) {
       sets: [loggedSet, nextLoggedSet],
       unit: "lb",
       lastTime: null,
+      relatedLift: null,
       editable: true,
       focused: true,
       prefill: { weight: "", reps: "" },
@@ -42,6 +43,51 @@ function mountGroup(overrides: Partial<Props> = {}) {
 }
 
 describe("ExerciseGroup", () => {
+  it("shows a suggested target next to the previous session without prefilling it", async () => {
+    const wrapper = await mountGroup({
+      sets: [],
+      lastTime: {
+        workoutId: "previous",
+        workoutDate: "2026-11-20",
+        unit: "lb",
+        sets: [loggedSet],
+      },
+      suggestion: { weight: "100", reps: 6, setNumber: 1 },
+    });
+
+    const summary = wrapper.get(".ledger-reference");
+    expect(summary.text()).toContain("100 lb × 5");
+    expect(summary.text()).toContain("Set 1 — try for: 100 lb × 6");
+    expect(wrapper.get("input").element.value).toBe("");
+  });
+
+  it("shows a related lift separately when there is no recent exact lift", async () => {
+    const wrapper = await mountGroup({
+      sets: [],
+      lastTime: {
+        workoutId: "older-machine-session",
+        workoutDate: "2026-09-01",
+        unit: "lb",
+        sets: [loggedSet],
+      },
+      relatedLift: {
+        exerciseId: "barbell-bench",
+        exerciseName: "Barbell Bench Press",
+        assisted: false,
+        workoutDate: "2026-11-18",
+        unit: "lb",
+        sets: [loggedSet],
+      },
+    });
+
+    expect(wrapper.text()).toContain("Last time");
+    expect(wrapper.text()).toContain("Recent related lift:");
+    expect(wrapper.text()).toContain("Barbell Bench Press");
+    expect(wrapper.text()).toContain("100 lb × 5");
+    expect(wrapper.text()).not.toContain("try for:");
+    expect(wrapper.get("input").element.value).toBe("");
+  });
+
   it("shows logged sets but hides editing controls without focus", async () => {
     const wrapper = await mountGroup({ focused: false });
 

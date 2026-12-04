@@ -6,6 +6,7 @@ import {
   type ExerciseSession,
   progressionStatus,
   progressionWindow,
+  suggestNextSet,
   suggestedWeight,
   summarizeSession,
 } from "../shared/progression/progression";
@@ -44,6 +45,41 @@ function history(totals: number[]): ExerciseSession[] {
     );
   });
 }
+
+test("the logger suggests one more rep for the matching set", () => {
+  const latest = session([7, 10, 11], { weight: "100" });
+  assert.deepEqual(suggestNextSet(latest, "lb", preferences), {
+    weight: "100",
+    reps: 8,
+    setNumber: 1,
+  });
+  assert.deepEqual(suggestNextSet(latest, "lb", preferences, 1), {
+    weight: "100",
+    reps: 11,
+    setNumber: 2,
+  });
+  assert.equal(suggestNextSet(latest, "lb", preferences, 3), null);
+  assert.deepEqual(
+    suggestNextSet(session([12, 12], { weight: "100" }), "lb", preferences),
+    { weight: "105.00", reps: 8, setNumber: 1 },
+  );
+  assert.deepEqual(
+    suggestNextSet(session([12, 12], { weight: "100" }), "lb", preferences, 1),
+    { weight: "105.00", reps: 8, setNumber: 2 },
+  );
+  assert.equal(suggestNextSet(latest, "kg", preferences), null);
+});
+
+test("the logger's weight increase reduces assistance and stops at bodyweight", () => {
+  const latest = session([12], { name: "Assisted Pull Up", weight: "-2.50" });
+  assert.deepEqual(suggestNextSet(latest, "lb", preferences), {
+    weight: "0.00",
+    reps: 8,
+    setNumber: 1,
+  });
+  latest.sets = [{ weight: "0", reps: 12 }];
+  assert.equal(suggestNextSet(latest, "lb", preferences), null);
+});
 
 test("the window is 28 days ending on today, inclusive", () => {
   assert.deepEqual(progressionWindow("2026-11-25"), {
@@ -346,7 +382,7 @@ test("progression keeps same-unit history in the window, oldest first", () => {
   assert.equal(progression.lastDate, "2026-11-24");
   assert.equal(progression.suggestedWeight, "90.00");
   assert.deepEqual(progression.weightHistory, [
-    { date: "2026-11-10", weight: "82.50" },
-    { date: "2026-11-24", weight: "85.00" },
+    { date: "2026-11-10", weight: "82.50", reps: [10, 10, 10] },
+    { date: "2026-11-24", weight: "85.00", reps: [12, 12, 12] },
   ]);
 });

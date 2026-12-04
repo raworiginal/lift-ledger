@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
 import ExercisePicker from "~/components/workouts/presentational/ExercisePicker.vue";
-import type { ExerciseOption } from "~~/shared/types/workouts";
+import type { ExercisePickerOption } from "~~/shared/types/workouts";
 
-const results: ExerciseOption[] = [
-  { id: "ex-a", name: "Bench Press", equipment: "barbell" },
-] as ExerciseOption[];
+const results: ExercisePickerOption[] = [
+  { id: "ex-a", name: "Bench Press", equipment: "barbell", recent: true },
+];
 
 function mountPicker(
   props: Partial<InstanceType<typeof ExercisePicker>["$props"]>,
@@ -74,6 +74,29 @@ describe("ExercisePicker", () => {
     expect(option).toBeDefined();
     option!.click();
     expect(wrapper.emitted("select")).toEqual([["ex-a"]]);
+    wrapper.unmount();
+  });
+
+  it("lists recent matches ahead of other catalog variants", async () => {
+    const wrapper = await mountPicker({
+      status: "success",
+      query: "bench",
+      results: [
+        ...results,
+        {
+          id: "ex-b",
+          name: "Incline Bench Press",
+          equipment: null,
+          recent: false,
+        },
+      ],
+    });
+
+    const lists = document.querySelectorAll("ul[aria-label]");
+    expect(lists[0]?.getAttribute("aria-label")).toBe("Recent exercises");
+    expect(lists[0]?.textContent).toContain("Bench Press");
+    expect(lists[1]?.getAttribute("aria-label")).toBe("Exercise catalog");
+    expect(lists[1]?.textContent).toContain("Incline Bench Press");
     wrapper.unmount();
   });
 });

@@ -5,13 +5,11 @@ import {
   desc,
   eq,
   gte,
-  inArray,
   isNotNull,
   isNull,
   lte,
   max,
   ne,
-  or,
   sql,
 } from "drizzle-orm";
 import type { db as hubDb } from "@nuxthub/db";
@@ -24,6 +22,7 @@ import {
 } from "../db/schema/routines";
 import { workoutExercises, workouts, workoutSets } from "../db/schema/workouts";
 import { numberSetsWithinExercise } from "../../app/utils/workout-sets";
+import { addDays } from "../../shared/activity/heatmap";
 import {
   isAssistedExercise,
   weightFitsExercise,
@@ -32,6 +31,7 @@ import { localDateSchema } from "../../shared/validation/workouts";
 import type {
   CompletedWorkoutPage,
   LastTime,
+  RelatedLift,
   WorkoutDetail,
   WorkoutExerciseGroup,
   WorkoutSet,
@@ -39,21 +39,6 @@ import type {
   WorkoutSummary,
   WorkoutUnit,
 } from "../../shared/types/workouts";
-
-// progressionStatus compares the last three same-unit sessions.
-const STALL_LOOKBACK = 3;
-
-export interface RecentExerciseSessionRow {
-  exerciseId: string;
-  name: string;
-  workoutId: string;
-  workoutDate: string;
-  completedAt: Date;
-  unit: WorkoutUnit;
-  position: number;
-  weight: string;
-  reps: number;
-}
 
 export type WorkoutDb = typeof hubDb;
 type WorkoutTx = Parameters<Parameters<WorkoutDb["transaction"]>[0]>[0];
@@ -128,7 +113,11 @@ async function lockOwnedWorkout(
   expectedStatus: WorkoutStatus,
 ) {
   const [row] = await tx
-    .select({ id: workouts.id, completedAt: workouts.completedAt })
+    .select({
+      id: workouts.id,
+      completedAt: workouts.completedAt,
+      workoutDate: workouts.workoutDate,
+    })
     .from(workouts)
     .where(ownedWorkout(userId, workoutId))
     .for("update");
@@ -137,6 +126,7 @@ async function lockOwnedWorkout(
 
   const actualStatus: WorkoutStatus = row.completedAt ? "completed" : "draft";
   if (actualStatus !== expectedStatus) throw statusChanged();
+  return row;
 }
 
 async function loadSummary(
@@ -224,15 +214,97 @@ async function getLastTime(
   };
 }
 
+const RELATED_LIFT_WINDOW_DAYS = 42;
+
+async function getRelatedLift(
+  reader: Reader,
+  userId: string,
+  exerciseId: string,
+  excludeWorkoutId: string,
+  asOfDate: string,
+): Promise<RelatedLift | null> {
+  const [source] = await reader
+    .select({ variationGroup: exercises.variationGroup })
+    .from(exercises)
+    .where(eq(exercises.id, exerciseId))
+    .limit(1);
+
+  if (!source?.variationGroup) return null;
+
+  const [row] = await reader
+    .select({
+      exerciseId: exercises.id,
+      exerciseName: exercises.nameEn,
+      workoutId: workouts.id,
+      workoutDate: workouts.workoutDate,
+      unit: workouts.unit,
+    })
+    .from(workouts)
+    .innerJoin(workoutSets, eq(workoutSets.workoutId, workouts.id))
+    .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        isNotNull(workouts.completedAt),
+        ne(workouts.id, excludeWorkoutId),
+        ne(exercises.id, exerciseId),
+        eq(exercises.variationGroup, source.variationGroup),
+        gte(workouts.workoutDate, addDays(asOfDate, -RELATED_LIFT_WINDOW_DAYS)),
+        lte(workouts.workoutDate, asOfDate),
+      ),
+    )
+    .orderBy(
+      desc(workouts.workoutDate),
+      desc(workouts.completedAt),
+      desc(workouts.id),
+      asc(workoutSets.position),
+    )
+    .limit(1);
+
+  if (!row) return null;
+
+  return {
+    exerciseId: row.exerciseId,
+    exerciseName: row.exerciseName,
+    assisted: isAssistedExercise(row.exerciseName),
+    workoutId: row.workoutId,
+    workoutDate: row.workoutDate,
+    unit: row.unit,
+    sets: await loadSets(reader, row.workoutId, row.exerciseId),
+  };
+}
+
 async function withLastTime(
   reader: Reader,
   userId: string,
   workoutId: string,
-  group: Omit<WorkoutExerciseGroup, "lastTime">,
+  asOfDate: string,
+  group: Omit<WorkoutExerciseGroup, "lastTime" | "relatedLift">,
 ): Promise<WorkoutExerciseGroup> {
+  const lastTime = await getLastTime(
+    reader,
+    userId,
+    group.exerciseId,
+    workoutId,
+  );
+  const recentFromDate = addDays(asOfDate, -RELATED_LIFT_WINDOW_DAYS);
+  const hasRecentExactLift =
+    lastTime !== null &&
+    lastTime.workoutDate >= recentFromDate &&
+    lastTime.workoutDate <= asOfDate;
+
   return {
     ...group,
-    lastTime: await getLastTime(reader, userId, group.exerciseId, workoutId),
+    lastTime,
+    relatedLift: hasRecentExactLift
+      ? null
+      : await getRelatedLift(
+          reader,
+          userId,
+          group.exerciseId,
+          workoutId,
+          asOfDate,
+        ),
   };
 }
 
@@ -275,7 +347,7 @@ async function loadGroup(
   reader: Reader,
   workoutId: string,
   exerciseId: string,
-): Promise<Omit<WorkoutExerciseGroup, "lastTime"> | null> {
+): Promise<Omit<WorkoutExerciseGroup, "lastTime" | "relatedLift"> | null> {
   const [row] = await reader
     .select({
       exerciseId: workoutExercises.exerciseId,
@@ -404,7 +476,7 @@ export async function getWorkoutDetail(
     ...toSummary(row),
     exercises: await Promise.all(
       groupRows.map(async (group) =>
-        withLastTime(db, userId, workoutId, {
+        withLastTime(db, userId, workoutId, row.workoutDate, {
           ...group,
           assisted: isAssistedExercise(group.name),
           alternatives: await loadRoutineAlternatives(
@@ -417,134 +489,6 @@ export async function getWorkoutDetail(
       ),
     ),
   };
-}
-
-export async function listActiveDays(
-  db: WorkoutDb,
-  userId: string,
-  window: { start: string; end: string },
-): Promise<{ activeDates: string[] }> {
-  const rows = await db
-    .selectDistinct({ workoutDate: workouts.workoutDate })
-    .from(workouts)
-    .where(
-      and(
-        eq(workouts.userId, userId),
-        isNotNull(workouts.completedAt),
-        gte(workouts.workoutDate, window.start),
-        lte(workouts.workoutDate, window.end),
-      ),
-    )
-    .orderBy(asc(workouts.workoutDate));
-
-  return { activeDates: rows.map((row) => row.workoutDate) };
-}
-
-export async function listCompletedWorkoutsInWindow(
-  db: WorkoutDb,
-  userId: string,
-  window: { start: string; end: string },
-): Promise<WorkoutSummary[]> {
-  const rows = await db
-    .select(summaryColumns)
-    .from(workouts)
-    .where(
-      and(
-        eq(workouts.userId, userId),
-        isNotNull(workouts.completedAt),
-        gte(workouts.workoutDate, window.start),
-        lte(workouts.workoutDate, window.end),
-      ),
-    )
-    .orderBy(
-      asc(workouts.workoutDate),
-      asc(workouts.completedAt),
-      asc(workouts.id),
-    );
-
-  return rows.map(toSummary);
-}
-
-// Sessions are ranked per exercise and unit so the stall rule's last three
-// same-unit sessions are always present, even when they fall before the window.
-export async function listRecentExerciseSessions(
-  db: WorkoutDb,
-  userId: string,
-  window: { start: string; end: string },
-  routineId?: string,
-): Promise<RecentExerciseSessionRow[]> {
-  const ranked = db.$with("ranked").as(
-    db
-      .select({
-        exerciseId: workoutSets.exerciseId,
-        workoutId: workouts.id,
-        workoutDate: workouts.workoutDate,
-        completedAt: workouts.completedAt,
-        unit: workouts.unit,
-        unitRank:
-          sql`row_number() over (partition by ${workoutSets.exerciseId}, ${workouts.unit} order by ${workouts.workoutDate} desc, ${workouts.completedAt} desc, ${workouts.id} desc)`.as(
-            "unit_rank",
-          ),
-      })
-      .from(workoutSets)
-      .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
-      .where(
-        and(
-          eq(workouts.userId, userId),
-          isNotNull(workouts.completedAt),
-          lte(workouts.workoutDate, window.end),
-          ...(routineId ? [eq(workouts.routineId, routineId)] : []),
-        ),
-      )
-      .groupBy(workoutSets.exerciseId, workouts.id),
-  );
-
-  const trainedInWindow = db
-    .select({ exerciseId: ranked.exerciseId })
-    .from(ranked)
-    .where(gte(ranked.workoutDate, window.start));
-
-  const rows = await db
-    .with(ranked)
-    .select({
-      exerciseId: ranked.exerciseId,
-      name: exercises.nameEn,
-      workoutId: ranked.workoutId,
-      workoutDate: ranked.workoutDate,
-      completedAt: sql<Date>`${ranked.completedAt}`.mapWith(
-        workouts.completedAt,
-      ),
-      unit: ranked.unit,
-      position: workoutSets.position,
-      weight: workoutSets.weight,
-      reps: workoutSets.reps,
-    })
-    .from(ranked)
-    .innerJoin(
-      workoutSets,
-      and(
-        eq(workoutSets.workoutId, ranked.workoutId),
-        eq(workoutSets.exerciseId, ranked.exerciseId),
-      ),
-    )
-    .innerJoin(exercises, eq(exercises.id, ranked.exerciseId))
-    .where(
-      and(
-        inArray(ranked.exerciseId, trainedInWindow),
-        or(
-          gte(ranked.workoutDate, window.start),
-          lte(ranked.unitRank, STALL_LOOKBACK),
-        ),
-      ),
-    )
-    .orderBy(
-      desc(ranked.workoutDate),
-      desc(ranked.completedAt),
-      desc(ranked.workoutId),
-      asc(workoutSets.position),
-    );
-
-  return rows;
 }
 
 export async function startDraft(
@@ -689,12 +633,23 @@ export async function addExerciseToWorkout(
   input: { exerciseId: string; expectedStatus: WorkoutStatus },
 ): Promise<{ exercise: WorkoutExerciseGroup; created: boolean }> {
   return db.transaction(async (tx) => {
-    await lockOwnedWorkout(tx, userId, workoutId, input.expectedStatus);
+    const workout = await lockOwnedWorkout(
+      tx,
+      userId,
+      workoutId,
+      input.expectedStatus,
+    );
 
     const existing = await loadGroup(tx, workoutId, input.exerciseId);
     if (existing) {
       return {
-        exercise: await withLastTime(tx, userId, workoutId, existing),
+        exercise: await withLastTime(
+          tx,
+          userId,
+          workoutId,
+          workout.workoutDate,
+          existing,
+        ),
         created: false,
       };
     }
@@ -720,7 +675,13 @@ export async function addExerciseToWorkout(
     const exercise = await loadGroup(tx, workoutId, input.exerciseId);
     if (!exercise) throw notFound();
     return {
-      exercise: await withLastTime(tx, userId, workoutId, exercise),
+      exercise: await withLastTime(
+        tx,
+        userId,
+        workoutId,
+        workout.workoutDate,
+        exercise,
+      ),
       created: true,
     };
   });
@@ -734,7 +695,12 @@ export async function swapRoutineExercise(
   input: { exerciseId: string; expectedStatus: WorkoutStatus },
 ): Promise<WorkoutExerciseGroup> {
   return db.transaction(async (tx) => {
-    await lockOwnedWorkout(tx, userId, workoutId, input.expectedStatus);
+    const workout = await lockOwnedWorkout(
+      tx,
+      userId,
+      workoutId,
+      input.expectedStatus,
+    );
     const [group] = await tx
       .select({ routineExerciseId: workoutExercises.routineExerciseId })
       .from(workoutExercises)
@@ -814,7 +780,7 @@ export async function swapRoutineExercise(
       );
     const swapped = await loadGroup(tx, workoutId, input.exerciseId);
     if (!swapped) throw notFound();
-    return withLastTime(tx, userId, workoutId, swapped);
+    return withLastTime(tx, userId, workoutId, workout.workoutDate, swapped);
   });
 }
 

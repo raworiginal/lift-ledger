@@ -157,9 +157,17 @@ The dataset header refers to `LICENSE-DATA.md`; this workspace includes `LICENSE
 
 ## Checks
 
+Database tests require `TEST_DATABASE_URL` to point to a dedicated PostgreSQL
+test database whose name contains `test`. Some tests create and drop isolated
+databases, so the configured PostgreSQL user needs permission to do that. Do
+not point this URL at development or production data.
+
 ```sh
 pnpm lint
+pnpm format:check
 pnpm typecheck
 pnpm test
+pnpm test:frontend
+pnpm test:db
 pnpm build
 ```
