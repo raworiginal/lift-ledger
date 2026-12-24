@@ -74,10 +74,6 @@ const sampleSets = [
           aria-label="Example workout ledger"
         >
           <div
-            class="ledger-paper-underlay absolute -inset-3 -rotate-2 bg-muted/60"
-            aria-hidden="true"
-          />
-          <div
             class="ledger-table-frame relative space-y-6 p-5 shadow-sm sm:p-8"
           >
             <div
@@ -145,7 +141,7 @@ const sampleSets = [
               <div
                 class="flex items-center justify-between gap-3 border-t border-muted pt-4 text-sm"
               >
-                <span class="ledger-accent-ochre">Last time</span>
+                <span class="ledger-accent-yellow">Last time</span>
                 <span class="font-medium text-highlighted tabular-nums">
                   135 lb · 8 reps
                 </span>

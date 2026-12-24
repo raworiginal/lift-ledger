@@ -19,49 +19,47 @@ const { loading: logoutLoading, submit: logout } = useLogout();
           aria-hidden="true"
         >
           <g fill="currentColor">
-            <rect x="60" y="244" width="392" height="24" />
-            <rect x="130" y="218" width="12" height="76" />
-            <rect x="370" y="218" width="12" height="76" />
+            <rect x="56" y="244" width="400" height="24" />
             <rect
-              x="142"
-              y="144"
-              width="52"
-              height="224"
+              x="136"
+              y="168"
+              width="40"
+              height="176"
               class="ledger-plate-inner"
             />
             <rect
-              x="318"
-              y="144"
-              width="52"
-              height="224"
+              x="336"
+              y="168"
+              width="40"
+              height="176"
               class="ledger-plate-inner"
             />
             <rect
-              x="94"
-              y="190"
-              width="36"
-              height="132"
+              x="96"
+              y="168"
+              width="40"
+              height="176"
               class="ledger-plate-outer"
             />
             <rect
-              x="382"
-              y="190"
-              width="36"
-              height="132"
+              x="376"
+              y="168"
+              width="40"
+              height="176"
               class="ledger-plate-outer"
             />
             <rect
-              x="64"
-              y="212"
-              width="30"
-              height="88"
+              x="56"
+              y="168"
+              width="40"
+              height="176"
               class="ledger-plate-blue"
             />
             <rect
-              x="418"
-              y="212"
-              width="30"
-              height="88"
+              x="416"
+              y="168"
+              width="40"
+              height="176"
               class="ledger-plate-blue"
             />
           </g>

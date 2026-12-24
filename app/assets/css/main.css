@@ -33,18 +33,14 @@
 
 :root {
   --ui-radius: 0.2rem;
-  --ledger-plate-inner: #a34d43;
-  --ledger-plate-outer: #946114;
-  --ledger-plate-blue: #526f89;
+  --ledger-plate-inner: #c81f34;
+  --ledger-plate-outer: #ffcf24;
+  --ledger-plate-blue: #005ce6;
+  --ledger-yellow-text: #805900;
   --ledger-rule: color-mix(
     in srgb,
     var(--ledger-plate-blue) 58%,
     var(--ui-border)
-  );
-  --ledger-rule-soft: color-mix(
-    in srgb,
-    var(--ledger-plate-blue) 24%,
-    var(--ui-border-muted)
   );
 }
 
@@ -65,9 +61,10 @@
 }
 
 .dark {
-  --ledger-plate-inner: #d98975;
-  --ledger-plate-outer: #dfb66b;
-  --ledger-plate-blue: #9abbd4;
+  --ledger-plate-inner: #ff7b88;
+  --ledger-plate-outer: #ffda38;
+  --ledger-plate-blue: #72afff;
+  --ledger-yellow-text: var(--ledger-plate-outer);
   --ui-primary: var(--ledger-plate-blue);
   --ui-secondary: var(--ledger-plate-inner);
   --ui-success: var(--ui-color-success-500);
@@ -110,8 +107,8 @@ body {
   color: var(--ledger-plate-inner);
 }
 
-.ledger-accent-ochre {
-  color: var(--ledger-plate-outer);
+.ledger-accent-yellow {
+  color: var(--ledger-yellow-text);
 }
 
 .ledger-reference {
@@ -157,10 +154,6 @@ body {
   border-radius: 0;
   border: 1px solid var(--ledger-rule);
   background: var(--ui-bg-elevated);
-}
-
-.ledger-paper-underlay {
-  border: 1px solid var(--ledger-rule-soft);
 }
 
 .ledger-column-heading {
