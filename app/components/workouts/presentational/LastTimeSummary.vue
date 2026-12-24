@@ -20,7 +20,7 @@ defineProps<{
 <template>
   <div class="space-y-3 text-sm">
     <div v-if="sets.length" class="ledger-reference space-y-1 border-l-2 pl-3">
-      <p class="ledger-accent-ochre font-medium">Last time</p>
+      <p class="ledger-accent-yellow font-medium">Last time</p>
       <ul class="flex flex-wrap gap-x-4 gap-y-1 tabular-nums text-highlighted">
         <li v-for="set in sets" :key="set.id">
           {{ formatSetWeight(set.weight, unit, assisted ?? false) }} ×
@@ -36,7 +36,7 @@ defineProps<{
       </p>
     </div>
     <div v-if="relatedLift" class="ledger-reference space-y-1 border-l-2 pl-3">
-      <p class="ledger-accent-ochre font-medium">
+      <p class="ledger-accent-yellow font-medium">
         Recent related lift:
         <span class="text-highlighted">{{ relatedLift.exerciseName }}</span>
         <span class="font-normal text-muted">
